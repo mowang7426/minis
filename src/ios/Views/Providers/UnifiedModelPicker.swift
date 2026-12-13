@@ -381,6 +381,7 @@ struct UnifiedModelPicker: View {
                 // list rebuilds when the user downloads/removes voice packs.
                 pool.append(.systemTTS)
                 pool.append(contentsOf: ModelEntry.systemTTSVoiceEntries())
+                pool.append(EdgeTTSVoiceCatalog.entry)
             }
         }
         if let f = config.candidateFilter { pool = pool.filter(f) }
@@ -388,12 +389,19 @@ struct UnifiedModelPicker: View {
         return pool
     }
 
+    private var edgeEntries: [ModelEntry] {
+        candidateEntries.filter { $0.providerInstanceId == EdgeTTSVoiceProvider.builtinProviderId }
+    }
+
     private var systemEntries: [ModelEntry] {
         candidateEntries.filter { VoiceProviderResolver.isSystemEntry($0.providerInstanceId) }
     }
 
     private var regularEntries: [ModelEntry] {
-        candidateEntries.filter { !VoiceProviderResolver.isSystemEntry($0.providerInstanceId) }
+        candidateEntries.filter {
+            !VoiceProviderResolver.isSystemEntry($0.providerInstanceId)
+                && $0.providerInstanceId != EdgeTTSVoiceProvider.builtinProviderId
+        }
     }
 
     /// [T-picker-cache-first] The expensive build (whole-table sort + per-entry
@@ -405,6 +413,9 @@ struct UnifiedModelPicker: View {
         // Built-in System engine FIRST — as its own provider section (Phase C), the
         // same collapsible header treatment as any cloud provider, driven by the
         // synthetic local-only instance rather than a parallel systemSection.
+        if !edgeEntries.isEmpty {
+            result.append((EdgeTTSVoiceProvider.providerInstance, edgeEntries))
+        }
         if !systemEntries.isEmpty {
             result.append((SystemVoiceProvider.providerInstance, systemEntries))
         }

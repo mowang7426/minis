@@ -35,9 +35,19 @@ extension ModelEntry {
     @MainActor
     var displayTraits: ModelDisplayTraits {
         let isSystem = VoiceProviderResolver.isSystemEntry(providerInstanceId)
+        let isEdgeTTS = providerInstanceId == EdgeTTSVoiceProvider.builtinProviderId
         let m = model.capabilities.supportedModalities
         let isTTS = m.contains(.audioOutput)
         let isASR = m.contains(.audioInput)
+
+        if isEdgeTTS {
+            return ModelDisplayTraits(
+                isOffline: false,
+                requiresCredential: false,
+                subtitle: AppLocalized("微软 Edge 在线语音 · 无需 API Key", comment: "Edge neural TTS needs network but no user credential"),
+                iconSymbol: "speaker.wave.2.fill",
+                tint: .cyan)
+        }
 
         if isSystem {
             // System ASR has an Online (cloud) and an Offline (on-device) variant;

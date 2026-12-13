@@ -380,9 +380,9 @@ enum VoiceProviderResolver {
     // MARK: - Resolution
 
     private static func voiceCredentialOK(_ instance: ProviderInstance) -> Bool {
-        // The built-in System engine needs no credential (offline / on-device), so
-        // it's always usable; cloud instances need a stored credential.
-        if instance.id == SystemVoiceProvider.builtinProviderId { return true }
+        // Built-in System and Edge TTS engines need no user credential.
+        if instance.id == SystemVoiceProvider.builtinProviderId
+            || instance.id == EdgeTTSVoiceProvider.builtinProviderId { return true }
         return instance.hasAnyCredential
     }
 

@@ -694,7 +694,9 @@ final class ProviderConfigStore: ObservableObject {
                 //    resolved by id-prefix at route time, so they'd otherwise be
                 //    wrongly dropped as "unrecognisable" on a V2 JSON load.
                 if entryId == SystemVoiceProvider.builtinProviderId
-                    || entryId.hasPrefix(SystemVoiceProvider.builtinProviderId + "/") {
+                    || entryId.hasPrefix(SystemVoiceProvider.builtinProviderId + "/")
+                    || entryId == EdgeTTSVoiceProvider.builtinProviderId
+                    || entryId.hasPrefix(EdgeTTSVoiceProvider.builtinProviderId + "/") {
                     return entryId
                 }
                 // 4. Neither a known composite key nor a UUID → genuinely
@@ -1269,6 +1271,10 @@ final class ProviderConfigStore: ObservableObject {
         // config.instances → never synced). Return it for the sentinel id and for
         // any System composite id ("<sentinel>/<voice|asr>") so the factory /
         // resolver / picker can treat it like a real provider instance.
+        if id == EdgeTTSVoiceProvider.builtinProviderId
+            || id.hasPrefix(EdgeTTSVoiceProvider.builtinProviderId + "/") {
+            return EdgeTTSVoiceProvider.providerInstance
+        }
         if id == SystemVoiceProvider.builtinProviderId
             || id.hasPrefix(SystemVoiceProvider.builtinProviderId + "/") {
             return SystemVoiceProvider.providerInstance
@@ -1753,6 +1759,10 @@ final class ProviderConfigStore: ObservableObject {
         // must resolve here so a group with System members (e.g. a [Doubao, System]
         // fallback list) doesn't silently drop System at the entry-lookup guard.
         // Mirrors instance(for:)'s System branch.
+        if entryId == EdgeTTSVoiceProvider.builtinProviderId
+            || entryId.hasPrefix(EdgeTTSVoiceProvider.builtinProviderId + "/") {
+            return EdgeTTSVoiceCatalog.entry(forCompositeId: entryId)
+        }
         if entryId == SystemVoiceProvider.builtinProviderId
             || entryId.hasPrefix(SystemVoiceProvider.builtinProviderId + "/") {
             return SystemVoiceCatalog.entry(forCompositeId: entryId)
