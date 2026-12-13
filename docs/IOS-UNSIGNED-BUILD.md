@@ -19,9 +19,12 @@ does not upload a release, and has no signing secrets.
   upstream empty AOT stub when no private `deps/aot/aot_*.S` images are
   present), Alpine aarch64 fakefs rootfs, and iOS rclone XCFramework.
 - `Payload/Minis.app`, including `MinisShare.appex`, `AgentWidgetExtension.appex`
-  and `MinisFileProvider.appex`, zipped as an artifact named
-  `Minis-wallpaper-UNSIGNED-<commit>.ipa`, inside an artifact named
-  `Minis-wallpaper-UNSIGNED-IPA-<commit>`.
+  and `MinisFileProvider.appex`, in two variants:
+  - `Minis-wallpaper-UNSIGNED-<commit>.ipa`: no embedded signatures.
+  - `Minis-wallpaper-TrollStore-<commit>.ipa`: Mach-O files fakesigned with
+    `ldid`; the app and each extension carry their declared entitlements,
+    including `group.com.openminis.app`.
+  Both are uploaded in `Minis-wallpaper-IPA-<commit>`.
 
 The workflow audits the staged device bundle and every embedded extension,
 removes any nested ad-hoc signatures/provisioning profiles from the **staged
@@ -54,12 +57,17 @@ the build helper hash.
 
 ## Signing and use limitations
 
-The artifact is **unsigned and not installable as-is**. It is not an App Store,
-TestFlight, notarized, runtime, simulator, or device-install result. A future
-signing job/user must supply an appropriate Apple team, provisioning profiles,
-entitlements and distribution policy, then sign the app, all three extensions,
-and nested code consistently. No certificates, Apple credentials, provider
-keys, OAuth values, or GitHub secrets are needed by this workflow.
+The generic artifact remains unsigned. The second IPA is **TrollStore-only**:
+all Mach-O files are fake-signed with Homebrew `ldid`; the main app and each of
+its three extensions receive the corresponding source `.entitlements`, and the
+packager verifies that each signed entitlement contains
+`group.com.openminis.app`. Install that variant through TrollStore, not Apple
+Settings, Xcode, App Store, or TestFlight. This is not an Apple Developer ID
+signature or a distribution-ready package. It has not been installed or runtime
+tested by CI. If the App Group is nevertheless unavailable, startup falls back
+to app-private Application Support so the app does not crash; extension/File
+Provider sharing is then unavailable. No certificates, Apple credentials,
+provider keys, OAuth values, or GitHub secrets are needed by this workflow.
 
 The first native build is expected to take roughly 30–60 minutes (and can be
 longer on a shared standard runner). Later full builds can restore the native

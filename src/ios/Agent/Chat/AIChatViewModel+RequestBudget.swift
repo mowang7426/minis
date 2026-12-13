@@ -506,21 +506,33 @@ extension AIChatViewModel {
             .appendingPathComponent("browser", isDirectory: true)
     }
 
-    /// App Group container root for FileProvider-visible directories.
+    /// App Group container root for FileProvider-visible directories. When the
+    /// install does not grant the App Group entitlement (for example, a plain
+    /// unsigned IPA), use app-private storage so startup remains usable. In
+    /// that fallback mode File Provider and extensions cannot share these files.
+    nonisolated private static var minisSharedContainerRoot: URL {
+        if let groupURL = AppDirectories.appGroupContainer(SharedContainerStore.appGroupID) {
+            return groupURL
+        }
+        let fallback = AppDirectories.applicationSupport
+            .appendingPathComponent("AppGroupFallback", isDirectory: true)
+        try? FileManager.default.createDirectory(at: fallback, withIntermediateDirectories: true)
+        logger.error("App Group container unavailable; using app-private fallback. File Provider sharing is disabled.")
+        return fallback
+    }
+
     /// Everything under this path is exposed to iOS Files via the replicated
     /// FileProvider extension. Keep ONLY user-facing subdirs (shared, skills,
     /// memory) here — anything else leaks into "On My iPhone → Minis".
     nonisolated static var minisAppGroupRoot: URL {
-        AppDirectories.appGroupContainer(SharedContainerStore.appGroupID)!
-            .appendingPathComponent("MinisFileProvider", isDirectory: true)
+        minisSharedContainerRoot.appendingPathComponent("MinisFileProvider", isDirectory: true)
     }
 
     /// App Group subdirectory for private metadata that must NOT be exposed
     /// to iOS Files (mounted-folders.json, FileProvider extension logs, etc).
     /// Sibling of `minisAppGroupRoot` inside the same App Group container.
     nonisolated static var minisConfigRoot: URL {
-        let url = AppDirectories.appGroupContainer(SharedContainerStore.appGroupID)!
-            .appendingPathComponent("MinisConfig", isDirectory: true)
+        let url = minisSharedContainerRoot.appendingPathComponent("MinisConfig", isDirectory: true)
         try? FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
         return url
     }
