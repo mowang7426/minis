@@ -85,9 +85,18 @@ prepare)
   [[ -z "$(git status --porcelain --untracked-files=no)" ]] || fail 'Tracked checkout is not clean'
   git submodule status --recursive > "$LOG/submodules.txt"
   python3 - "$LOG/submodules.txt" <<'PY'
-import sys
+import re, sys
 lines = open(sys.argv[1]).read().splitlines()
-assert lines and all(line.startswith(' ') for line in lines), 'Uninitialized/mismatched recursive submodules'
+assert lines, 'No recursive submodule entries were reported'
+for line in lines:
+    match = re.fullmatch(r'([ +-U])([0-9a-f]{40}) (.+)', line)
+    assert match, f'Unrecognized submodule status: {line!r}'
+    state, _, path = match.groups()
+    if state == '-':
+        # ish-arm64 intentionally excludes its Linux kernel submodule from CI.
+        assert path == 'deps/ish/deps/linux', f'Unexpected uninitialized submodule: {path}'
+    else:
+        assert state == ' ', f'Uninitialized/mismatched submodule: {path} ({state})'
 PY
   [[ ! -e src/ios/Configs/ProviderCustomization.xcconfig ]] || fail 'Do not use a private customization file in public CI'
   cp src/ios/Configs/ProviderCustomization.xcconfig.example src/ios/Configs/ProviderCustomization.xcconfig
