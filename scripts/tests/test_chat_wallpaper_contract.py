@@ -53,6 +53,15 @@ class WallpaperContracts(unittest.TestCase):
         self.assertIn("-fuse-ld=lld", workflow)
         self.assertIn("brew list --versions ninja llvm lld libarchive pkg-config", builder)
 
+    def test_current_upstream_sdk_and_photos_swiftui_overlay(self):
+        workflow = read(ROOT / ".github/workflows/ios-wallpaper-build.yml")
+        builder = read(ROOT / "scripts/build-ios-unsigned.sh")
+        self.assertIn("runs-on: xcode-27", workflow)
+        self.assertIn("/Applications/Xcode_27.1.app/Contents/Developer", workflow)
+        self.assertIn("Expected iOS SDK 27.1", builder)
+        self.assertIn("-target arm64-apple-ios16.0", builder)
+        self.assertIn("import PhotosUI\nimport SwiftUI\n", self.store)
+
     def test_settings_mounted_on_ios(self):
         settings = read(IOS / "Views/Settings/AppearanceSettingsView.swift")
         self.assertIn("#if os(iOS)\n            ChatWallpaperSettingsSection()", settings)
