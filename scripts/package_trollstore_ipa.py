@@ -36,6 +36,7 @@ def main() -> None:
         payload = Path(temp) / "Payload"
         staged = payload / "Minis.app"
         shutil.copytree(app, staged, symlinks=True)
+        staged = staged.resolve()  # macOS resolves /var via /private/var on runner images.
         entitlements: dict[Path, Path] = {}
         group_binaries: list[tuple[Path, Path]] = []
         for rel, ent_rel in BUNDLES.items():
