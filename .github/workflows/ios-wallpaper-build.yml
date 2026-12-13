@@ -27,14 +27,14 @@ concurrency:
 jobs:
   unsigned-ipa:
     if: github.repository == 'mowang7426/minis' && github.event.repository.private == false
-    # Standard PUBLIC arm64 runner, not macos-26-large / -xlarge.
-    runs-on: macos-26
+    # Standard PUBLIC arm64 runner with the required iOS 27.1 SDK, not -xlarge.
+    runs-on: xcode-27
     timeout-minutes: 180
     defaults:
       run:
         shell: bash
     env:
-      DEVELOPER_DIR: /Applications/Xcode_26.2.app/Contents/Developer
+      DEVELOPER_DIR: /Applications/Xcode_27.1.app/Contents/Developer
       VALIDATION_ONLY: ${{ inputs.validation_only }}
       ALLOW_INITIAL_PACKAGE_RESOLUTION: ${{ inputs.allow_initial_package_resolution }}
       HOMEBREW_NO_AUTO_UPDATE: '1'

@@ -3,6 +3,7 @@ import Darwin
 import Foundation
 import ImageIO
 import PhotosUI
+import SwiftUI
 import UIKit
 
 /// One local wallpaper for every conversation. Originals never enter ChatStore,

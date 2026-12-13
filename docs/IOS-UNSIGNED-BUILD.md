@@ -7,10 +7,12 @@ does not upload a release, and has no signing secrets.
 
 ## What the workflow builds
 
-- Standard free public GitHub-hosted arm64 runner: `macos-26` (not a larger or
-  self-hosted runner), pinned to `/Applications/Xcode_26.2.app` and the iOS
-  26.2 SDK. The app target's existing deployment setting remains iOS 16.0;
-  this workflow does not change project settings.
+- Standard public GitHub-hosted arm64 runner: `xcode-27` (not a larger or
+  self-hosted runner), pinned to `/Applications/Xcode_27.1.app` and the iOS
+  27.1 SDK. The app target's existing deployment setting remains iOS 16.0;
+  this workflow does not change project settings. The upstream source uses
+  iOS 27.0/27.1 APIs behind runtime availability checks, so an older SDK cannot
+  compile the entire app even when targeting iOS 16.
 - A Release, generic-device (`iphoneos`, arm64) `Minis.app`.
 - The native inputs documented by `BUILDING.md`, in order: LAME, LGPL FFmpeg,
   iSH (including its AOT archive; a fresh checkout intentionally gets the

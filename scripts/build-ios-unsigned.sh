@@ -40,7 +40,7 @@ PY
 
 if [[ "$PHASE" == static ]]; then static_checks; exit 0; fi
 [[ "$PHASE" =~ ^(prepare|syntax|cache-key|native|verify-native|app)$ ]] || fail 'Usage: build-ios-unsigned.sh {prepare|static|syntax|cache-key|native|verify-native|app}'
-[[ "$(uname -s)" == Darwin && "$(uname -m)" == arm64 ]] || fail 'Requires the standard macos-26 arm64 runner'
+[[ "$(uname -s)" == Darwin && "$(uname -m)" == arm64 ]] || fail 'Requires the standard xcode-27 arm64 runner'
 [[ "${GITHUB_ACTIONS:-}" == true && "${GITHUB_REPOSITORY:-}" == mowang7426/minis ]] || fail 'Mutating phases are restricted to mowang7426/minis Actions'
 [[ "$(git rev-parse --show-toplevel)" == "$ROOT" ]] || fail 'Not the repository root'
 python3 - <<'PY'
@@ -79,9 +79,9 @@ case "$PHASE" in
 prepare)
   [[ ! -e "$WORK" ]] || fail 'Refusing a reused build directory'
   mkdir -p "$LOG" "$DIST"
-  [[ -d "$DEVELOPER_DIR" ]] || fail 'Xcode 26.2 is not installed; do not silently select a newer SDK'
-  [[ "$(xcodebuild -version | head -n 1)" == 'Xcode 26.2' ]] || fail 'Expected Xcode 26.2'
-  [[ "$(xcrun --sdk iphoneos --show-sdk-version)" == '26.2' ]] || fail 'Expected iOS SDK 26.2'
+  [[ -d "$DEVELOPER_DIR" ]] || fail 'Xcode 27.1 is not installed; do not silently select a newer SDK'
+  [[ "$(xcodebuild -version | head -n 1)" == 'Xcode 27.1' ]] || fail 'Expected Xcode 27.1'
+  [[ "$(xcrun --sdk iphoneos --show-sdk-version)" == '27.1' ]] || fail 'Expected iOS SDK 27.1'
   [[ -z "$(git status --porcelain --untracked-files=no)" ]] || fail 'Tracked checkout is not clean'
   git submodule status --recursive > "$LOG/submodules.txt"
   python3 - "$LOG/submodules.txt" <<'PY'
@@ -117,7 +117,7 @@ syntax)
     src/ios/Views/Chat/AIChatView/Toolbar/NavBarModifiers.swift
     src/ios/Views/Settings/AppearanceSettingsView.swift
     src/ios/MinisTests/ChatWallpaperTests.swift)
-  runlog swift-syntax xcrun swiftc -frontend -parse -target arm64-apple-ios26.2 -sdk "$(xcrun --sdk iphoneos --show-sdk-path)" "${files[@]}"
+  runlog swift-syntax xcrun swiftc -frontend -parse -target arm64-apple-ios16.0 -sdk "$(xcrun --sdk iphoneos --show-sdk-path)" "${files[@]}"
   ;;
 cache-key)
   {
