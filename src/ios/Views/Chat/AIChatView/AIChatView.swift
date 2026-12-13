@@ -975,7 +975,7 @@ struct AIChatView: View {
             // Full-screen kernel boot overlay
             kernelBootOverlay
         })
-        .background(ChatColors.background)
+        .background { ChatWallpaperBackground() }
         .onDrop(of: [.image, .movie, .fileURL, .data], isTargeted: $isDropTargeted) { providers in
             handleDropProviders(providers)
             return true
@@ -990,7 +990,7 @@ struct AIChatView: View {
             }
         }
         .environment(\.chatSessionId, vm.sessionId)
-        .modifier(NavBarStyleModifier(topSafeAreaInset: $topSafeAreaInset))
+        .modifier(NavBarStyleModifier(topSafeAreaInset: $topSafeAreaInset, usesChatWallpaper: true))
         // [T-scheduled-banner] Next run of this chat's scheduled task, pinned
         // under the navigation bar. Outside NavBarStyleModifier on purpose:
         // on iOS 26 that modifier lets the content run up behind the bar, so

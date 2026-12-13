@@ -50,7 +50,7 @@ check("order: scheduled task, then error, then transient notice",
       iSched != nil && iError != nil && iNotice != nil && iSched! < iError! && iError! < iNotice!)
 check("stacked with no gap, so they can never overlap", stack.contains("VStack(spacing: 0) {"))
 check("mounted OUTSIDE NavBarStyleModifier (its top is the bar's bottom on every iOS)",
-      chat.contains(".modifier(NavBarStyleModifier(topSafeAreaInset: $topSafeAreaInset))")
+      chat.contains(".modifier(NavBarStyleModifier(topSafeAreaInset: $topSafeAreaInset, usesChatWallpaper: true))")
       && chat.contains(".safeAreaInset(edge: .top, spacing: 0) {\n            topBanners"))
 check("ONE measured height for the whole stack drives the list's top inset",
       chat.contains("topBanners\n                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height in\n                    if abs(height - topBannersHeight) > 0.5 { topBannersHeight = height }")
