@@ -132,7 +132,8 @@ final class EdgeTTSVoiceProvider: VoiceProvider {
         request.httpBody = Data(ssml.utf8)
         request.setValue("Bearer \(access.bearer)", forHTTPHeaderField: "Authorization")
         request.setValue("application/ssml+xml", forHTTPHeaderField: "Content-Type")
-        request.setValue("audio-24khz-48kbitrate-mono-mp3", forHTTPHeaderField: "X-Microsoft-OutputFormat")
+        // VoiceOutputPlayer's split-retry path concatenates PCM WAV chunks.
+        request.setValue("riff-24khz-16bit-mono-pcm", forHTTPHeaderField: "X-Microsoft-OutputFormat")
         request.setValue("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/127.0.0.0 Safari/537.36 Edg/127.0.0.0",
                          forHTTPHeaderField: "User-Agent")
         let (data, response) = try await session.data(for: request)

@@ -111,6 +111,15 @@ class WallpaperContracts(unittest.TestCase):
         self.assertNotIn("loadAPIKey", provider)
         self.assertNotIn("TrustedClientToken", provider)
 
+    def test_edge_wav_and_xcode_source_registration(self):
+        provider = read(IOS / "Providers/Voice/EdgeTTSVoiceProvider.swift")
+        project = read(IOS / "Minis.xcodeproj/project.pbxproj")
+        self.assertIn("riff-24khz-16bit-mono-pcm", provider)
+        self.assertNotIn("audio-24khz-48kbitrate-mono-mp3", provider)
+        for name in ("EdgeTTSVoiceProvider.swift", "EdgeTTSVoiceCatalog.swift"):
+            self.assertGreaterEqual(project.count(name + " in Sources"), 2)
+            self.assertIn("path = " + name, project)
+
     def test_settings_mounted_on_ios(self):
         settings = read(IOS / "Views/Settings/AppearanceSettingsView.swift")
         self.assertIn("#if os(iOS)\n            ChatWallpaperSettingsSection()", settings)
