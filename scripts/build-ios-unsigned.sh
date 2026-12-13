@@ -129,7 +129,7 @@ cache-key)
     go version
     meson --version
     python3 --version
-    brew list --versions ninja llvm libarchive pkg-config
+    brew list --versions ninja llvm lld libarchive pkg-config
     # Tree IDs include every vendored source, patch, script, go.sum and gitlink.
     git rev-parse HEAD:deps
     git hash-object scripts/build-ios-unsigned.sh
