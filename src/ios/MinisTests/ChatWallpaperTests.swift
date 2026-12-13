@@ -144,6 +144,11 @@ final class ChatWallpaperTests: XCTestCase {
         await store.reload()
         XCTAssertFalse(store.hasWallpaper)
         XCTAssertNotNil(store.errorMessage)
+        await store.importOriginal(try photo(), request: store.beginImport())
+        XCTAssertTrue(store.hasWallpaper)
+        XCTAssertNil(store.errorMessage)
+    }
+
     func testCorruptPersistedImageCanBeRestoredAfterDismissedError() async throws {
         let (directory, defaults, name) = try fixture()
         defer { try? FileManager.default.removeItem(at: directory); defaults.removePersistentDomain(forName: name) }

@@ -24,6 +24,28 @@ class WallpaperContracts(unittest.TestCase):
         cls.surface = read(CHAT / "Composer/ComposerSurface.swift")
         cls.nav = read(CHAT / "Toolbar/NavBarModifiers.swift")
 
+    def test_skipped_kernel_submodule_is_the_only_uninitialized_exception(self):
+        import re
+        sha = "a" * 40
+
+        def accepted(lines):
+            for line in lines.splitlines():
+                match = re.fullmatch(r"([ +-U])([0-9a-f]{40}) (.+)", line)
+                if not match:
+                    return False
+                state, _, path = match.groups()
+                if state == "-":
+                    if path != "deps/ish/deps/linux":
+                        return False
+                elif state != " ":
+                    return False
+            return bool(lines)
+
+        self.assertTrue(accepted(f" {sha} deps/ish\n-{sha} deps/ish/deps/linux"))
+        self.assertFalse(accepted(f" {sha} deps/ish\n-{sha} deps/ish/deps/libapps"))
+        self.assertFalse(accepted(f"+{sha} deps/ish"))
+        self.assertFalse(accepted(f"-{sha} deps/ish/deps/linux\n+{sha} deps/ish"))
+
     def test_settings_mounted_on_ios(self):
         settings = read(IOS / "Views/Settings/AppearanceSettingsView.swift")
         self.assertIn("#if os(iOS)\n            ChatWallpaperSettingsSection()", settings)
