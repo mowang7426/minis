@@ -116,6 +116,8 @@ syntax)
     src/ios/Views/Chat/AIChatView/Composer/ComposerSurface.swift
     src/ios/Views/Chat/AIChatView/Toolbar/NavBarModifiers.swift
     src/ios/Views/Settings/AppearanceSettingsView.swift
+    src/ios/Providers/Voice/EdgeTTSVoiceProvider.swift
+    src/ios/Providers/Voice/EdgeTTSVoiceCatalog.swift
     src/ios/MinisTests/ChatWallpaperTests.swift)
   runlog swift-syntax xcrun swiftc -frontend -parse -target arm64-apple-ios16.0 -sdk "$(xcrun --sdk iphoneos --show-sdk-path)" "${files[@]}"
   ;;
