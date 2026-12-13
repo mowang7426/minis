@@ -25309,6 +25309,29 @@
         }
       }
     },
+    "Applies to all conversations. Lower opacity reveals the chat color. Only backgrounds become transparent, never text or buttons. The original photo stays on this device and is not uploaded or added to chats." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Applies to all conversations. Lower opacity reveals the chat color. Only backgrounds become transparent, never text or buttons. The original photo stays on this device and is not uploaded or added to chats."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "应用于所有会话。向左调低不透明度可显示聊天底色。仅背景透明，文字与按钮不受影响。照片原图仅保存在本机，不会上传或添加到聊天中。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "套用至所有對話。向左調低不透明度可顯示聊天底色。僅背景透明，文字與按鈕不受影響。照片原圖僅儲存在本機，不會上傳或加入聊天中。"
+          }
+        }
+      }
+    },
     "Apply the model's default on timeout" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -33840,6 +33863,29 @@
         }
       }
     },
+    "Chat Background Surfaces" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chat Background Surfaces"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "聊天背景区域"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "聊天背景區域"
+          }
+        }
+      }
+    },
     "Chat and agents" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -36525,6 +36571,29 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "選擇 Emoji…"
+          }
+        }
+      }
+    },
+    "Choose Wallpaper Photo" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose Wallpaper Photo"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "从相册选择会话背景"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "從相簿選擇對話背景"
           }
         }
       }
@@ -40982,6 +41051,29 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "相容介面（未驗證）"
+          }
+        }
+      }
+    },
+    "Composer Background" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Composer Background"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "输入框背景"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "輸入框背景"
           }
         }
       }
@@ -50600,6 +50692,29 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "自訂指令"
+          }
+        }
+      }
+    },
+    "Custom Conversation Background" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Custom Conversation Background"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "自定义会话背景"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "自訂對話背景"
           }
         }
       }
@@ -71981,6 +72096,52 @@
         }
       }
     },
+    "Follow Wallpaper makes only the background transparent. Text, buttons and live status stay unchanged." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Follow Wallpaper makes only the background transparent. Text, buttons and live status stay unchanged."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“跟随壁纸”仅使背景透明，文字、按钮及实时状态保持不变。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「跟隨桌布」僅使背景透明，文字、按鈕及即時狀態保持不變。"
+          }
+        }
+      }
+    },
+    "Follow Wallpaper" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Follow Wallpaper"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "跟随壁纸透明"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "跟隨桌布透明"
+          }
+        }
+      }
+    },
     "For crash testing on iOS 16. The longest environment (env) and transaction (txn) chains seen at each place in this run, with the key types at their heads." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -75808,6 +75969,29 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "已有備份？從備份還原"
+          }
+        }
+      }
+    },
+    "Header Background" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Header Background"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "顶部栏背景"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "頂部列背景"
           }
         }
       }
@@ -87144,6 +87328,29 @@
         }
       }
     },
+    "Loading Wallpaper…" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Loading Wallpaper…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在载入壁纸…"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在載入桌布…"
+          }
+        }
+      }
+    },
     "Loading conversations…" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -88888,6 +89095,29 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "疑似密鑰"
+          }
+        }
+      }
+    },
+    "Lower opacity reveals the chat color. The original photo is preserved without recompression; only the display preview is downsampled." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lower opacity reveals the chat color. The original photo is preserved without recompression; only the display preview is downsampled."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "向左调低不透明度可显示聊天底色。照片原始数据原样保存，不重新压缩；仅显示预览会降采样。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "向左調低不透明度可顯示聊天底色。照片原始資料原樣儲存，不重新壓縮；僅顯示預覽會降採樣。"
           }
         }
       }
@@ -97088,6 +97318,29 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "設定 › 環境變數中的名稱，以逗號分隔。"
+          }
+        }
+      }
+    },
+    "Native Background" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Native Background"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "原生背景"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "原生背景"
           }
         }
       }
@@ -112175,6 +112428,29 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "或者以檔案傳送"
+          }
+        }
+      }
+    },
+    "Original Photo Preview" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Original Photo Preview"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "原照片预览"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "原照片預覽"
           }
         }
       }
@@ -132477,6 +132753,29 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "立即重新啟動"
+          }
+        }
+      }
+    },
+    "Restore Default Background" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Restore Default Background"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "恢复默认会话背景"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "回復預設對話背景"
           }
         }
       }
@@ -171782,6 +172081,29 @@
         }
       }
     },
+    "The wallpaper could not be loaded. Choose another photo or try again." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The wallpaper could not be loaded. Choose another photo or try again."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法载入壁纸，请选择其他照片或重试。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "無法載入桌布，請選擇其他照片或重試。"
+          }
+        }
+      }
+    },
     "The x86_64 Linux environment of the x64 version is deleted from this PC without moving anything from it: its packages, /root and /home are gone for good." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -182032,6 +182354,52 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "辨識失敗"
+          }
+        }
+      }
+    },
+    "Transparent Header Background" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Transparent Header Background"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "顶部栏背景透明"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "頂部列背景透明"
+          }
+        }
+      }
+    },
+    "Transparent Composer Background" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Transparent Composer Background"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "输入栏背景透明"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "輸入列背景透明"
           }
         }
       }
@@ -194150,6 +194518,75 @@
         }
       }
     },
+    "Wallpaper Preview" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wallpaper Preview"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "壁纸预览"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "桌布預覽"
+          }
+        }
+      }
+    },
+    "Wallpaper Unavailable" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wallpaper Unavailable"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法使用壁纸"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "無法使用桌布"
+          }
+        }
+      }
+    },
+    "Wallpaper Opacity" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wallpaper Opacity"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "背景透明度"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "背景透明度"
+          }
+        }
+      }
+    },
     "Warning" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -198759,6 +199196,29 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "你的回答"
+          }
+        }
+      }
+    },
+    "Your conversations, your background." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your conversations, your background."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你的会话，你的背景。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你的對話，你的背景。"
           }
         }
       }

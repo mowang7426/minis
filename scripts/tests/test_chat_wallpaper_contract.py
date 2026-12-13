@@ -1,0 +1,152 @@
+#!/usr/bin/env python3
+"""Linux-runnable source contracts. Not a substitute for UIKit/XCTest execution."""
+import json
+from pathlib import Path
+import unittest
+
+ROOT = Path(__file__).resolve().parents[2]
+IOS = ROOT / "src/ios"
+CHAT = IOS / "Views/Chat/AIChatView"
+WALLPAPER = CHAT / "Wallpaper"
+
+
+def read(path):
+    return path.read_text(encoding="utf-8")
+
+
+class WallpaperContracts(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.store = read(WALLPAPER / "ChatWallpaperStore.swift")
+        cls.renderer = read(WALLPAPER / "ChatWallpaperBackground.swift")
+        cls.settings = read(WALLPAPER / "ChatWallpaperSettingsSection.swift")
+        cls.chat = read(CHAT / "AIChatView.swift")
+        cls.surface = read(CHAT / "Composer/ComposerSurface.swift")
+        cls.nav = read(CHAT / "Toolbar/NavBarModifiers.swift")
+
+    def test_settings_mounted_on_ios(self):
+        settings = read(IOS / "Views/Settings/AppearanceSettingsView.swift")
+        self.assertIn("#if os(iOS)\n            ChatWallpaperSettingsSection()", settings)
+        self.assertIn("PhotosPicker(selection:", self.settings)
+        self.assertIn("preferredItemEncoding: .current", self.settings)
+        self.assertIn("matching: .images", self.settings)
+        self.assertIn("selectedPhoto = nil", self.settings)
+
+    def test_real_chat_renderer_is_mounted(self):
+        self.assertIn(".background { ChatWallpaperBackground() }", self.chat)
+        self.assertIn("usesChatWallpaper: true", self.chat)
+        messages = read(CHAT / "AIChatView+MessagesArea.swift")
+        self.assertIn("CollectionViewMessageListV3(", messages)
+        infrastructure = read(IOS / "Agent/MessageList/MessageListInfrastructure.swift")
+        self.assertIn("view.backgroundColor = .clear", infrastructure)
+        self.assertIn("collectionView.backgroundColor = .clear", infrastructure)
+
+    def test_only_wallpaper_layer_receives_opacity(self):
+        self.assertEqual(self.renderer.count(".opacity("), 1)
+        self.assertIn(".clipped()\n                        .opacity(wallpaper.opacity)", self.renderer)
+        self.assertIn(".frame(width: geometry.size.width, height: geometry.size.height)", self.renderer)
+        self.assertIn("GeometryReader", self.renderer)
+        self.assertIn(".allowsHitTesting(false)", self.renderer)
+        self.assertIn(".accessibilityHidden(true)", self.renderer)
+
+    def test_photo_picker_uses_bounded_file_transfer(self):
+        picked = read(WALLPAPER / "ChatWallpaperPickedFile.swift")
+        self.assertIn("FileRepresentation(importedContentType: .image)", picked)
+        self.assertIn("try FileManager.default.copyItem(at: received.file, to: copy)", picked)
+        self.assertIn("static let maximumBytes: Int64 = 512 * 1024 * 1024", picked)
+        self.assertNotIn("loadTransferable(type: Data.self)", self.store)
+        self.assertIn("loadTransferable(type: ChatWallpaperPickedFile.self)", self.store)
+
+    def test_restore_is_never_disabled_by_dismissed_load_error(self):
+        restore = self.settings.split('Button("Restore Default Background"', 1)[1].split("} header:", 1)[0]
+        self.assertIn("wallpaper.restoreDefault()", restore)
+        self.assertNotIn(".disabled(", restore)
+        tests = read(IOS / "MinisTests/ChatWallpaperTests.swift")
+        self.assertIn("testCorruptPersistedImageCanBeRestoredAfterDismissedError", tests)
+
+    def test_global_reactive_state_and_safe_defaults(self):
+        self.assertIn("@MainActor\nfinal class ChatWallpaperStore: ObservableObject", self.store)
+        for source in (self.renderer, self.settings, self.surface, self.nav):
+            self.assertIn("ChatWallpaperStore.shared", source)
+        self.assertIn("let followsWallpaper = wallpaper.hasWallpaper && wallpaper.transparentComposer", self.surface)
+        self.assertIn("private var transparent: Bool", self.nav)
+        self.assertNotIn("if wallpaper.hasWallpaper", self.surface)
+        self.assertNotIn("if usesChatWallpaper && wallpaper.hasWallpaper", self.nav)
+        self.assertIn("usesChatWallpaper && wallpaper.hasWallpaper && wallpaper.transparentHeader", self.nav)
+        self.assertIn("var usesChatWallpaper: Bool = false", self.nav)
+        self.assertIn("?? 1)", self.store)
+
+    def test_independent_segmented_surfaces(self):
+        self.assertEqual(self.settings.count(".pickerStyle(.segmented)"), 2)
+        self.assertIn("selection: $wallpaper.transparentComposer", self.settings)
+        self.assertIn("selection: $wallpaper.transparentHeader", self.settings)
+        self.assertIn("followsWallpaper ? Color.clear : ChatColors.inputBg", self.surface)
+        self.assertIn("if !followsWallpaper", self.surface)
+        self.assertIn("glassEffect(.regular, in: shape)", self.surface)
+        self.assertIn("transparent ? .hidden : .visible", self.nav)
+        self.assertNotIn("content.opacity", self.surface + self.nav + self.renderer)
+        self.assertNotIn("UINavigationBar.appearance()", self.nav)
+
+    def test_controls_preview_restore_order(self):
+        self.assertLess(self.settings.index("Slider(value:"), self.settings.index("originalPhotoPreview"))
+        self.assertLess(self.settings.index("originalPhotoPreview"), self.settings.index('Button("Restore Default Background"'))
+        self.assertIn("format: .percent.precision(.fractionLength(0))", self.settings)
+        self.assertIn("in: 0...1, step: 0.01", self.settings)
+
+    def test_original_atomic_and_private_storage(self):
+        self.assertIn(".applicationSupportDirectory", self.store)
+        self.assertIn('appendingPathComponent("ChatAppearance"', self.store)
+        self.assertIn('appendingPathComponent("original.image")', self.store)
+        self.assertIn("original.write(to: staging, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])", self.store)
+        self.assertIn("rename(staged.path, original.path)", self.store)
+        self.assertIn("values.isExcludedFromBackup = true", self.store)
+        prepare = self.store.split("func prepare(")[1].split("func load()")[0]
+        prepare = "\n".join(line for line in prepare.splitlines() if not line.lstrip().startswith("//"))
+        for forbidden in (".jpegData(", ".pngData(", "UIImage(data:", "URLSession", "ChatStore.shared"):
+            self.assertNotIn(forbidden, prepare)
+        self.assertNotIn("URLSession", self.store)
+        self.assertNotIn("PHPhotoLibrary", self.store)
+
+    def test_bounded_orientation_aware_background_decode(self):
+        self.assertIn("actor ChatWallpaperFiles", self.store)
+        self.assertIn("CGImageSourceCreateWithURL", self.store)
+        self.assertIn("kCGImageSourceShouldCache: false", self.store)
+        self.assertIn("kCGImageSourceThumbnailMaxPixelSize: 2048", self.store)
+        self.assertIn("kCGImageSourceCreateThumbnailWithTransform: true", self.store)
+        self.assertIn("CGImageSourceGetStatus(source) == .statusComplete", self.store)
+        self.assertIn("orientation: .up", self.store)
+
+    def test_stale_results_gated_immediately_before_publish(self):
+        accept = self.store.split("func accept(")[1].split("private func fail(")[0]
+        self.assertIn("guard request == revision else { return }\n        try Self.publish", accept)
+        self.assertIn("defer { try? FileManager.default.removeItem(at: prepared.url) }", accept)
+        reset = self.store.split("func restoreDefault()")[1].split("private static func publish")[0]
+        self.assertLess(reset.index("beginImport()"), reset.index("removeItem"))
+        for value in ("image = nil", "opacity = 1", "transparentComposer = false", "transparentHeader = false"):
+            self.assertIn(value, reset)
+        self.assertIn("selectionTask?.cancel()", self.store)
+        self.assertIn("guard !Task.isCancelled else { return }", self.store)
+
+    def test_xcode_automatically_includes_new_sources(self):
+        project = read(IOS / "Minis.xcodeproj/project.pbxproj")
+        self.assertIn("/* AIChatView */ = {isa = PBXFileSystemSynchronizedRootGroup;", project)
+        self.assertIn("/* MinisTests */ = {isa = PBXFileSystemSynchronizedRootGroup;", project)
+        targets = project.split("/* Begin PBXNativeTarget section */", 1)[1].split("/* End PBXNativeTarget section */", 1)[0]
+        app_target = targets.split("name = Minis;", 1)[0].rsplit("fileSystemSynchronizedGroups = (", 1)[1]
+        self.assertIn("/* AIChatView */", app_target)
+        tests = read(IOS / "MinisTests/ChatWallpaperTests.swift")
+        self.assertIn("@testable import Minis", tests)
+        self.assertIn("UserDefaults(suiteName: name)", tests)
+        self.assertNotIn("ChatWallpaperStore.shared", tests)
+
+    def test_localization_catalog(self):
+        catalog = json.loads(read(IOS / "Localizable.xcstrings"))["strings"]
+        for key in ("Choose Wallpaper Photo", "Wallpaper Opacity", "Custom Conversation Background",
+                    "Native Background", "Follow Wallpaper", "Composer Background", "Header Background",
+                    "Wallpaper Preview", "Original Photo Preview", "Restore Default Background"):
+            for locale in ("en", "zh-Hans", "zh-Hant"):
+                self.assertTrue(catalog[key]["localizations"][locale]["stringUnit"]["value"])
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)

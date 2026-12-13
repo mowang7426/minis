@@ -98,21 +98,29 @@ struct FloatingCircleButtonSurface: ViewModifier {
 /// fill and BOTH shadows byte-for-byte, including the dark-mode-only top shadow
 /// that lifts the bar off the message list.
 struct ComposerSurface: ViewModifier {
+    @ObservedObject private var wallpaper = ChatWallpaperStore.shared
+
     private var shape: RoundedRectangle {
         RoundedRectangle(cornerRadius: 20, style: .continuous)
     }
 
     func body(content: Content) -> some View {
+        let followsWallpaper = wallpaper.hasWallpaper && wallpaper.transparentComposer
         if #available(iOS 26.0, *) {
+            // Conditional chrome is a background child, never the composer.
             content
-                .glassEffect(.regular, in: shape)
+                .background {
+                    if !followsWallpaper {
+                        shape.fill(Color.clear).glassEffect(.regular, in: shape)
+                    }
+                }
                 .clipShape(shape)
         } else {
             content
-                .background(shape.fill(ChatColors.inputBg))
+                .background(shape.fill(followsWallpaper ? Color.clear : ChatColors.inputBg))
                 .clipShape(shape)
-                .shadow(color: Color.black.opacity(0.12), radius: 8, x: 0, y: 2)
-                .shadow(color: Color(UIColor { $0.userInterfaceStyle == .dark ? UIColor(white: 0, alpha: 0.5) : UIColor(white: 0, alpha: 0) }), radius: 8, x: 0, y: -4)
+                .shadow(color: Color.black.opacity(followsWallpaper ? 0 : 0.12), radius: 8, x: 0, y: 2)
+                .shadow(color: Color(UIColor { $0.userInterfaceStyle == .dark ? UIColor(white: 0, alpha: 0.5) : UIColor(white: 0, alpha: 0) }).opacity(followsWallpaper ? 0 : 1), radius: 8, x: 0, y: -4)
         }
     }
 }

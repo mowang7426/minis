@@ -1,0 +1,149 @@
+name: iOS Wallpaper - UNSIGNED IPA (manual)
+
+on:
+  workflow_dispatch:
+    inputs:
+      validation_only:
+        description: 'Fast source/Swift-parse validation only: skip native dependencies, package resolution and IPA build'
+        type: boolean
+        default: true
+      allow_initial_package_resolution:
+        description: 'First build only: allow unlocked Swift packages; inspect and commit the resulting Package.resolved before reproducible rebuilds'
+        type: boolean
+        default: false
+      rebuild_native:
+        description: 'Ignore the native cache (does not overwrite an existing cache)'
+        type: boolean
+        default: false
+
+# No push/PR/schedule triggers, write permission, certificates or user secrets.
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-wallpaper-unsigned-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  unsigned-ipa:
+    if: github.repository == 'mowang7426/minis' && github.event.repository.private == false
+    # Standard PUBLIC arm64 runner, not macos-26-large / -xlarge.
+    runs-on: macos-26
+    timeout-minutes: 180
+    defaults:
+      run:
+        shell: bash
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_26.2.app/Contents/Developer
+      VALIDATION_ONLY: ${{ inputs.validation_only }}
+      ALLOW_INITIAL_PACKAGE_RESOLUTION: ${{ inputs.allow_initial_package_resolution }}
+      HOMEBREW_NO_AUTO_UPDATE: '1'
+      HOMEBREW_NO_INSTALL_CLEANUP: '1'
+      GOTOOLCHAIN: local
+      GOFLAGS: '-mod=readonly -p=2'
+      GOMAXPROCS: '2'
+    steps:
+      - name: Checkout the selected commit and pinned recursive submodules
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          submodules: recursive
+          persist-credentials: false
+          fetch-depth: 1
+
+      - name: Workspace, toolchain and package-lock guards
+        run: bash scripts/build-ios-unsigned.sh prepare
+
+      - name: Wallpaper static integration tests and Swift syntax parse
+        run: |
+          bash -n scripts/build-ios-unsigned.sh
+          bash scripts/build-ios-unsigned.sh static
+          bash scripts/build-ios-unsigned.sh syntax
+
+      - name: Install host tools without upgrading existing Homebrew packages
+        if: inputs.validation_only != true
+        run: |
+          for formula in ninja llvm libarchive pkg-config; do
+            brew list --versions "$formula" >/dev/null 2>&1 || brew install "$formula"
+          done
+          python3 -m venv "$RUNNER_TEMP/minis-ios-meson"
+          printf '%s\n' 'meson==1.9.2 --hash=sha256:1a284dc1912929098a6462401af58dc49ae3f324e94814a38a8f1020cee07cba' > "$RUNNER_TEMP/minis-ios-meson.txt"
+          "$RUNNER_TEMP/minis-ios-meson/bin/python" -m pip install --disable-pip-version-check --only-binary=:all: --require-hashes -r "$RUNNER_TEMP/minis-ios-meson.txt"
+          echo "$RUNNER_TEMP/minis-ios-meson/bin" >> "$GITHUB_PATH"
+          echo "PKG_CONFIG_PATH=$(brew --prefix libarchive)/lib/pkgconfig" >> "$GITHUB_ENV"
+
+      - name: Install the exact Go version required by rclone-mobile
+        if: inputs.validation_only != true
+        uses: actions/setup-go@d35c59abb061a4a6fb18e82ac0862c26744d6ab5 # v5.5.0
+        with:
+          go-version: '1.25.5'
+          cache: false
+
+      - name: Fingerprint native sources, recursive submodules and host tools
+        id: native-key
+        if: inputs.validation_only != true
+        run: bash scripts/build-ios-unsigned.sh cache-key
+
+      - name: Restore exact native outputs only (no fallback cache)
+        id: native-cache
+        if: inputs.validation_only != true && inputs.rebuild_native != true
+        uses: actions/cache/restore@0400d5f644dc74513175e3cd8d07132dd4860809 # v4.2.4
+        with:
+          key: ${{ steps.native-key.outputs.key }}
+          path: |
+            deps/frameworks
+            deps/libs
+            deps/include
+            deps/resources
+
+      - name: Build all native dependencies in upstream order
+        if: inputs.validation_only != true && steps.native-cache.outputs.cache-hit != 'true'
+        run: bash scripts/build-ios-unsigned.sh native
+
+      - name: Validate required device libraries, frameworks and sandbox assets
+        if: inputs.validation_only != true
+        run: bash scripts/build-ios-unsigned.sh verify-native
+
+      # Save complete native outputs even if subsequent Swift compilation fails.
+      - name: Save exact completed native outputs
+        if: inputs.validation_only != true && steps.native-cache.outputs.cache-hit != 'true' && inputs.rebuild_native != true
+        uses: actions/cache/save@0400d5f644dc74513175e3cd8d07132dd4860809 # v4.2.4
+        with:
+          key: ${{ steps.native-key.outputs.key }}
+          path: |
+            deps/frameworks
+            deps/libs
+            deps/include
+            deps/resources
+
+      - name: Resolve packages, build Release for generic iOS, package UNSIGNED IPA
+        if: inputs.validation_only != true
+        run: bash scripts/build-ios-unsigned.sh app
+
+      - name: Upload UNSIGNED IPA and build evidence (not a release or install)
+        if: inputs.validation_only != true
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: Minis-wallpaper-UNSIGNED-IPA-${{ github.sha }}
+          path: ${{ runner.temp }}/minis-ios-unsigned/dist/
+          if-no-files-found: error
+          retention-days: 7
+          compression-level: 0
+
+      - name: Upload limited build logs on success or failure
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: Minis-wallpaper-UNSIGNED-build-logs-${{ github.sha }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/minis-ios-unsigned/logs/
+          if-no-files-found: ignore
+          retention-days: 7
+
+      - name: State the artifact limitations
+        if: success() && inputs.validation_only != true
+        run: |
+          printf '%s\n' '### UNSIGNED build only' 'Release device build; not installed, signed, notarized or runtime-tested. Re-signing the app AND all three extensions with suitable entitlements is a separate task.' >> "$GITHUB_STEP_SUMMARY"
+
+      - name: State the validation-only limitations
+        if: success() && inputs.validation_only == true
+        run: |
+          printf '%s\n' '### Validation only' 'Source contracts and Swift syntax parse only. No native build, package resolution, IPA, XCTest execution or runtime verification.' >> "$GITHUB_STEP_SUMMARY"

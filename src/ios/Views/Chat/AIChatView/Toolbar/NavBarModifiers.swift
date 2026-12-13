@@ -69,7 +69,14 @@ struct NavBarStyleModifier: ViewModifier {
     /// so on the transcript page the overlay is pure cost. The main chat keeps
     /// it (default true) rather than change behaviour that is not implicated.
     var measuresSafeArea: Bool = true
+    var usesChatWallpaper: Bool = false
+    @ObservedObject private var wallpaper = ChatWallpaperStore.shared
 
+    private var transparent: Bool {
+        usesChatWallpaper && wallpaper.hasWallpaper && wallpaper.transparentHeader
+    }
+
+    @ViewBuilder
     func body(content: Content) -> some View {
         if #available(iOS 26, *) {
             // iOS 26: extend content behind nav bar so liquid-glass has
@@ -78,7 +85,7 @@ struct NavBarStyleModifier: ViewModifier {
             // starting below the bar.
             content
                 .ignoresSafeArea(.container, edges: .top)
-                .toolbarBackgroundVisibility(.visible, for: .navigationBar)
+                .toolbarBackgroundVisibility(transparent ? .hidden : .visible, for: .navigationBar)
                 // [T-macos27-liquid-glass-navbar] See MacOS27GlassWorkaround in
                 // ContentView. `toolbarBackgroundVisibility(.visible)` only
                 // declares "there should be a backdrop"; the material is still
@@ -90,12 +97,12 @@ struct NavBarStyleModifier: ViewModifier {
                 // scrollEdgeEffectHidden is a no-op for it; what does the work
                 // here is toolbarBackground. No change needed in
                 // MessageListViewController.
-                .modifier(MacOS27OpaqueNavigationBar(background: ChatColors.background))
+                .modifier(ChatWallpaperNavigationSurface(transparent: transparent))
         } else {
             // iOS 16–18: opaque navbar background
             content
-                .toolbarBackground(ChatColors.background, for: .navigationBar)
-                .toolbarBackground(.visible, for: .navigationBar)
+                .toolbarBackground(transparent ? Color.clear : ChatColors.background, for: .navigationBar)
+                .toolbarBackground(transparent ? .hidden : .visible, for: .navigationBar)
                 .overlay(alignment: .top) {
                     if measuresSafeArea {
                         // [T-ios-geometry-observer-crash] onGeometryChange

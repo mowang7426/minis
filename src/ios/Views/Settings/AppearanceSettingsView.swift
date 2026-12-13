@@ -309,6 +309,10 @@ struct AppearanceSettingsView: View {
                 #endif
             }
 
+            #if os(iOS)
+            ChatWallpaperSettingsSection()
+            #endif
+
             Section {
                 Picker("Launch Session", selection: $launchScreen) {
                     Text("Auto").tag(0)

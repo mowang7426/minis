@@ -1,3 +1,15 @@
+# minis · 自定义会话壁纸版
+
+本仓库由 [OpenMinis/OpenMinis](https://github.com/OpenMinis/OpenMinis) 派生，保留上游源码历史、GPL-3.0 许可证及第三方声明；不是 OpenMinis 官方发布仓库。
+
+新增的 iOS 功能位于「设置 → 外观」：从相册选择全局聊天壁纸、调节背景透明度、预览、恢复默认，并分别设置输入框和顶部区域的背景透明效果。选择的照片只在本机保存，不作为聊天附件发送；原始图像数据与显示用缩略图分开处理。不包含参考图里的桌宠或字体替换。
+
+- 开发分支：[`feature/chat-wallpaper`](https://github.com/mowang7426/minis/tree/feature/chat-wallpaper)
+- iOS 构建前置条件仍以 [BUILDING.md](BUILDING.md) 为准。源码实现、编译通过、签名安装及真机视觉验收是不同阶段，请以 Actions 的实际结果和测试说明为准。
+- 上游介绍如下，官方应用商店链接指向上游发行版，不包含本仓库的改动。
+
+---
+
 # OpenMinis
 
 [![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](LICENSE)
