@@ -96,10 +96,11 @@ extension AIChatViewModel {
         let previous = cachedLatestMarker?.id
         await compactBefore(anchor, allowDuringProcessing: true)
         try Task.checkCancellation()
-        if userDidCancel || lastCompactAttemptWasCancelled { throw CancellationError() }
+        if userDidCancel { throw CancellationError() }
         guard cachedLatestMarker?.id != previous else {
             toolCountAutomaticCompactionSuppressed = true
-            let diagnostic = lastCompactAttemptDiagnostic ?? "摘要标记未更新；原始会话未删除。"
+            let diagnostic = messages.last(where: { $0.role == .systemInfo && $0.content.localizedCaseInsensitiveContains("compaction") })?.content
+                ?? "摘要标记未更新；原始会话未删除。可检查会话中的压缩状态行或重试。"
             toolCountCompactionSkipNotice = "工具次数自动压缩未完成，已跳过本会话后续自动压缩。任务将按原流程继续；可手动压缩或重选模式后重试。\n\n诊断详情：\n\(diagnostic)"
             preserveToolCountCompactionDiagnostic()
             clearCompactStatusRows()

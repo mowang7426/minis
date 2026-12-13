@@ -83,12 +83,11 @@ extension AIChatView {
                     ProgressView()
                     Text("正在压缩会话上下文…").font(.system(size: 12))
                     Spacer()
-                    if vm.compactSummaryCharacters > 0 {
-                        Text("\(vm.compactSummaryCharacters) 字符").font(.system(size: 11)).monospacedDigit()
-                    }
                 }
                 .padding(.horizontal, 12).padding(.vertical, 7)
-                .modifier(MinisProgressGlass(cornerRadius: 16))
+                .background(.ultraThinMaterial)
+                .clipShape(RoundedRectangle(cornerRadius: 16))
+                .padding(.horizontal, 10).padding(.top, 5)
                 .padding(.horizontal, 10).padding(.top, 5)
                 .accessibilityElement(children: .combine)
             }
@@ -116,7 +115,9 @@ extension AIChatView {
                         .font(.caption).buttonStyle(.plain)
                 }
                 .padding(.horizontal, 12).padding(.vertical, 8)
-                .modifier(MinisProgressGlass(cornerRadius: 16))
+                .background(.ultraThinMaterial)
+                .clipShape(RoundedRectangle(cornerRadius: 16))
+                .padding(.horizontal, 10).padding(.top, 5)
                 .padding(.horizontal, 10).padding(.top, 5)
                 .accessibilityHint(diagnostic)
             }
