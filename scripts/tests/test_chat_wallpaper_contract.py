@@ -46,6 +46,13 @@ class WallpaperContracts(unittest.TestCase):
         self.assertFalse(accepted(f"+{sha} deps/ish"))
         self.assertFalse(accepted(f"-{sha} deps/ish/deps/linux\n+{sha} deps/ish"))
 
+    def test_split_homebrew_lld_is_installed_and_fingerprinted(self):
+        workflow = read(ROOT / ".github/workflows/ios-wallpaper-build.yml")
+        builder = read(ROOT / "scripts/build-ios-unsigned.sh")
+        self.assertIn("for formula in ninja llvm lld libarchive pkg-config", workflow)
+        self.assertIn("-fuse-ld=lld", workflow)
+        self.assertIn("brew list --versions ninja llvm lld libarchive pkg-config", builder)
+
     def test_settings_mounted_on_ios(self):
         settings = read(IOS / "Views/Settings/AppearanceSettingsView.swift")
         self.assertIn("#if os(iOS)\n            ChatWallpaperSettingsSection()", settings)

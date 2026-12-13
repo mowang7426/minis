@@ -62,9 +62,12 @@ jobs:
       - name: Install host tools without upgrading existing Homebrew packages
         if: inputs.validation_only != true
         run: |
-          for formula in ninja llvm libarchive pkg-config; do
+          for formula in ninja llvm lld libarchive pkg-config; do
             brew list --versions "$formula" >/dev/null 2>&1 || brew install "$formula"
           done
+          # Homebrew split LLD from LLVM; prove the same linker mode used by
+          # iSH's Linux VDSO before spending time on all native dependencies.
+          printf '%s\n' 'int probe(void) { return 0; }' | /opt/homebrew/opt/llvm/bin/clang -target aarch64-linux-gnu -fuse-ld=lld -nostdlib -x c -shared -o "$RUNNER_TEMP/lld-probe.so" -
           python3 -m venv "$RUNNER_TEMP/minis-ios-meson"
           printf '%s\n' 'meson==1.9.2 --hash=sha256:1a284dc1912929098a6462401af58dc49ae3f324e94814a38a8f1020cee07cba' > "$RUNNER_TEMP/minis-ios-meson.txt"
           "$RUNNER_TEMP/minis-ios-meson/bin/python" -m pip install --disable-pip-version-check --only-binary=:all: --require-hashes -r "$RUNNER_TEMP/minis-ios-meson.txt"
