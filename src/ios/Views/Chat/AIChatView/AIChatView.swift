@@ -487,6 +487,7 @@ struct AIChatView: View {
     @State var showSessionMemory = false
     @State var showEnhancedCacheAlert = false
     @State var showTokenUsage = false
+    @State var showToolCountDiagnosticDetails = false
     // [T-ios-json-open-provider-import-prompt] A shared/opened JSON file that
     // looks like a Provider export (providerType + credentialType + models)
     // prompts the user to choose: import as a provider, or add as a chat
@@ -784,6 +785,12 @@ struct AIChatView: View {
                                     toolPreviewYielded = yielded
                                 }
                                 .shadow(color: Color(UIColor { $0.userInterfaceStyle == .dark ? UIColor(white: 0, alpha: 0.25) : UIColor(white: 0, alpha: 0) }), radius: 6, x: 0, y: 4)
+                            ChatRunStatusStrip(vm: vm)
+                                .frame(maxWidth: 900)
+                                .padding(.horizontal, 12)
+                                .padding(.top, 5)
+                                .padding(.bottom, 4)
+                                .capsuleProtectedFrame("runStatusStrip")
                             #if DEBUG
                             if isReadOnly {
                                 forkBanner

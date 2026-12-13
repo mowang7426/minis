@@ -6,7 +6,8 @@
 	objectVersion = 70;
 	objects = {
 
-/* Begin PBXBuildFile section */
+		E5A700000000000000000002 /* ToolCountAutomationMode.swift in Sources */ = {isa = PBXBuildFile; fileRef = E5A700000000000000000004 /* ToolCountAutomationMode.swift */; };
+		E5A700000000000000000003 /* AIChatViewModel+ToolCountCompaction.swift in Sources */ = {isa = PBXBuildFile; fileRef = E5A700000000000000000005 /* AIChatViewModel+ToolCountCompaction.swift */; };
 		ED6E00000000000000000001 /* EdgeTTSVoiceProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED6E00000000000000000002 /* EdgeTTSVoiceProvider.swift */; };
 		ED6E00000000000000000003 /* EdgeTTSVoiceCatalog.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED6E00000000000000000004 /* EdgeTTSVoiceCatalog.swift */; };
 		21FED4B7BB6F6D9476C9992E /* VoiceProvider+System.swift in Sources */ = {isa = PBXBuildFile; fileRef = 88993FC8E3F0199C6638F664 /* VoiceProvider+System.swift */; };
@@ -774,7 +775,8 @@
 		};
 /* End PBXCopyFilesBuildPhase section */
 
-/* Begin PBXFileReference section */
+		E5A700000000000000000004 /* ToolCountAutomationMode.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ToolCountAutomationMode.swift; sourceTree = "<group>"; };
+		E5A700000000000000000005 /* AIChatViewModel+ToolCountCompaction.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "AIChatViewModel+ToolCountCompaction.swift"; sourceTree = "<group>"; };
 		ED6E00000000000000000002 /* EdgeTTSVoiceProvider.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EdgeTTSVoiceProvider.swift; sourceTree = "<group>"; };
 		ED6E00000000000000000004 /* EdgeTTSVoiceCatalog.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EdgeTTSVoiceCatalog.swift; sourceTree = "<group>"; };
 		0ED149397BEA7E0408C92688 /* GroupVoiceModelsView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = GroupVoiceModelsView.swift; sourceTree = "<group>"; };
@@ -1579,6 +1581,7 @@
 		E5NET0SYNC000000000000A1 /* Network */ = {isa = PBXFileSystemSynchronizedRootGroup; explicitFileTypes = {}; explicitFolders = (); path = Network; sourceTree = "<group>"; };
 		E5TH00012 /* MinisTestHost */ = {isa = PBXFileSystemSynchronizedRootGroup; explicitFileTypes = {}; explicitFolders = (); path = MinisTestHost; sourceTree = "<group>"; };
 		E5V3SYNC00000000000000A1 /* CollectionViewMessageListV3 */ = {isa = PBXFileSystemSynchronizedRootGroup; explicitFileTypes = {}; explicitFolders = (); path = CollectionViewMessageListV3; sourceTree = "<group>"; };
+		E5A700000000000000000001 /* DevelopmentKit */ = {isa = PBXFileSystemSynchronizedRootGroup; explicitFileTypes = {}; explicitFolders = (); path = DevelopmentKit; sourceTree = "<group>"; };
 /* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -1839,6 +1842,7 @@
 				E5L000030 /* NativeOffloads */,
 				E54000030 /* Debug */,
 				E5CR00100 /* Diagnostics */,
+				E5A700000000000000000001 /* DevelopmentKit */,
 				E51000013 /* Assets.xcassets */,
 				E51000033 /* Preview Content */,
 				AA71B0212F44BEB200A28A5E /* Launch Screen.storyboard */,
@@ -2488,6 +2492,8 @@
 				EF08A43E8045BF444E5F2DF1 /* UserAskCore.swift */,
 				E5VMA0018 /* AIChatViewModel+ToolPreflight.swift */,
 				E5VMB0011 /* AIChatViewModel+Compaction.swift */,
+				E5A700000000000000000004 /* ToolCountAutomationMode.swift */,
+				E5A700000000000000000005 /* AIChatViewModel+ToolCountCompaction.swift */,
 				E5VMSPL001R /* AIChatViewModel+Lifecycle.swift */,
 				E5VMSPL002R /* AIChatViewModel+ContextUsage.swift */,
 				E5VMSPL003R /* AIChatViewModel+StreamingUI.swift */,
@@ -2957,6 +2963,7 @@
 				E5MDSYNC00000000000000A1 /* Markdown */,
 				E5NET0SYNC000000000000A1 /* Network */,
 				E5V3SYNC00000000000000A1 /* CollectionViewMessageListV3 */,
+				E5A700000000000000000001 /* DevelopmentKit */,
 			);
 			name = Minis;
 			packageProductDependencies = (
@@ -3363,6 +3370,8 @@
 				E5VMSPL012B /* AIChatViewModel+DebugDumps.swift in Sources */,
 				E5VMSPL013B /* AIChatViewModel+TurnCompletion.swift in Sources */,
 				E5VMSPL014B /* AIChatViewModel+AgentLoop.swift in Sources */,
+				E5A700000000000000000002 /* ToolCountAutomationMode.swift in Sources */,
+				E5A700000000000000000003 /* AIChatViewModel+ToolCountCompaction.swift in Sources */,
 				E5VMSPL015B /* AIChatViewModel+ThinkingLevel.swift in Sources */,
 				E5VMSPL016B /* LLMProviderError.swift in Sources */,
 				E5PPR0001 /* AIChatViewModel+ProgrammaticPrompt.swift in Sources */,

@@ -1066,6 +1066,7 @@ extension AIChatViewModel {
             return
         }
         guard let sessionId else { return }
+        chatRunMetrics.observeTools(toolPreviewBlocks)
         // [T-ios-compact-model-fallback] Per-RUN state: a model that was out of
         // quota an hour ago may be fine now, so the burn list must not persist
         // across compactions. `isCompacting` above makes runs non-overlapping,

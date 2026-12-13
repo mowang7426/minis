@@ -864,6 +864,9 @@ final class AIChatViewModel: ObservableObject, SpeechControlling {
         didSet {
             _deinitSnapshot = "isProcessing=\(isProcessing) session=\(sessionId ?? "nil") draft=\(draftId ?? "nil")"
             if isProcessing && !oldValue {
+                chatRunMetrics.begin(run: UUID(), existingTools: messages
+                    .filter { $0.role == .assistant }.flatMap { $0.blocks.filter { $0.toolStatus != nil } },
+                    outputTokens: sessionStreamOutputTokens, streamDuration: sessionStreamDuration)
                 // Agent loop starting — defer iCloud sync sends until completion.
                 // [T-p0-sync-defer-refcount] Owner-keyed: two sessions can run
                 // loops concurrently (ViewModelCache + SessionConcurrencyManager),
@@ -892,6 +895,8 @@ final class AIChatViewModel: ObservableObject, SpeechControlling {
                 StreamingHangLogger.shared.acquire(reason: "isProcessing=true session=\(sessionId ?? "nil")")
                 #endif
             } else if !isProcessing && oldValue {
+                chatRunMetrics.finish(outputTokens: sessionStreamOutputTokens, streamDuration: sessionStreamDuration,
+                    tools: messages.filter { $0.role == .assistant }.flatMap { $0.blocks.filter { $0.toolStatus != nil } })
                 // [T-ios-defer-icloud-sync-after-stop] Agent loop finished. Do
                 // NOT flush the deferred iCloud push or replay a pull reload now
                 // — that immediate sync is what overwrote the just-finished
@@ -1318,6 +1323,12 @@ final class AIChatViewModel: ObservableObject, SpeechControlling {
     @Published var slashMenuSelectedIndex = -1
     /// Whether a compaction is in progress.
     @Published var isCompacting = false
+    /// Optional tool-count compaction is separate from the context-window policy.
+    @Published var toolAutomationMode = ToolCountAutomationMode.stored(sessionID: nil)
+    @Published var toolCountManualCompactPending = false
+    @Published var toolCountCompactionSkipNotice: String?
+    @Published var dismissedToolCountDiagnostic: String?
+    var chatRunMetrics = ChatRunStatusMetrics()
     /// When true, shows a prompt asking user to compact before sending.
     @Published var showCompactBeforeSendPrompt = false
     /// [T-chat-auto-compact-opt-in] Global (cross-session) opt-in: when the
@@ -1524,6 +1535,12 @@ final class AIChatViewModel: ObservableObject, SpeechControlling {
     /// Session ID for persistence integration. Set by the view on appear.
     var sessionId: String? {
         didSet {
+            if sessionId != oldValue {
+                toolAutomationMode = ToolCountAutomationMode.stored(sessionID: sessionId)
+                toolCountManualCompactPending = false
+                toolCountCompactionSkipNotice = nil
+                dismissedToolCountDiagnostic = nil
+            }
             // A helper shares its parent's pool; never restamp it with the
             // child's id (that would move tab persistence to the child).
             if helperConfig == nil { browserTabPool.sessionId = sessionId }

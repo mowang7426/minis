@@ -78,6 +78,20 @@ extension AIChatView {
     @ViewBuilder
     var topBanners: some View {
         VStack(spacing: 0) {
+            if vm.isCompacting {
+                HStack(spacing: 8) {
+                    ProgressView()
+                    Text("正在压缩会话上下文…").font(.system(size: 12))
+                    Spacer()
+                    if vm.compactSummaryCharacters > 0 {
+                        Text("\(vm.compactSummaryCharacters) 字符").font(.system(size: 11)).monospacedDigit()
+                    }
+                }
+                .padding(.horizontal, 12).padding(.vertical, 7)
+                .modifier(MinisProgressGlass(cornerRadius: 16))
+                .padding(.horizontal, 10).padding(.top, 5)
+                .accessibilityElement(children: .combine)
+            }
             if let sid = vm.sessionId {
                 ScheduledTaskBanner(sessionId: sid)
             }
@@ -85,6 +99,26 @@ extension AIChatView {
             // scheduled-task banner when the chat has one).
             if isChatSearchActive {
                 ChatSearchBar(search: vm.chatSearch, onDone: {})
+            }
+            if let diagnostic = vm.toolCountCompactionStatusNotice {
+                HStack(spacing: 10) {
+                    Label(vm.isProcessing ? "已跳过自动压缩，继续当前会话" : "自动压缩未完成，当前会话已保留",
+                          systemImage: "info.circle")
+                        .font(.caption)
+                    Spacer(minLength: 4)
+                    Button(showToolCountDiagnosticDetails ? "收起" : "详情") { showToolCountDiagnosticDetails.toggle() }
+                        .font(.caption).buttonStyle(.plain)
+                        .popover(isPresented: $showToolCountDiagnosticDetails) {
+                            ScrollView { Text(diagnostic).font(.caption).textSelection(.enabled).padding() }
+                                .frame(width: 320, height: 260)
+                        }
+                    Button("知道了") { vm.dismissToolCountCompactionNotice() }
+                        .font(.caption).buttonStyle(.plain)
+                }
+                .padding(.horizontal, 12).padding(.vertical, 8)
+                .modifier(MinisProgressGlass(cornerRadius: 16))
+                .padding(.horizontal, 10).padding(.top, 5)
+                .accessibilityHint(diagnostic)
             }
             if let error = vm.errorMessage {
                 errorBanner(error)

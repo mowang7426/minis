@@ -235,6 +235,41 @@ class WallpaperContracts(unittest.TestCase):
         self.assertIn("UserDefaults(suiteName: name)", tests)
         self.assertNotIn("ChatWallpaperStore.shared", tests)
 
+    def test_tool_count_auto_compaction_uses_safe_batch_boundaries(self):
+        modes = read(IOS / "Agent/Chat/ToolCountAutomationMode.swift")
+        extension = read(IOS / "Agent/Chat/AIChatViewModel+ToolCountCompaction.swift")
+        loop = read(IOS / "Agent/Chat/AIChatViewModel+AgentLoop.swift")
+        banners = read(IOS / "Views/Chat/AIChatView/AIChatView+Banners.swift")
+        self.assertIn("case off, compact90, compact200, compact300", modes)
+        self.assertIn("activeToolPreviewCount >= $0", extension)
+        self.assertIn("compactBefore(anchor, allowDuringProcessing: true)", extension)
+        self.assertIn("toolCountAutomaticCompactionSuppressed = true", extension)
+        self.assertIn("compactToolCountBoundaryIfNeeded()", loop)
+        self.assertIn("if stopReason == .toolUse, try await compactToolCountBoundaryIfNeeded()", loop)
+        self.assertIn("toolCountCompactionStatusNotice", banners)
+        self.assertIn("ToolCountCompactionControls(vm: vm)", read(IOS / "Views/Chat/AIChatView/AIChatView+NavigationTitle.swift"))
+
+    def test_run_status_metrics_are_mounted_and_truthful(self):
+        strip = read(IOS / "DevelopmentKit/ChatRunStatusStrip.swift")
+        metrics = read(IOS / "DevelopmentKit/ChatRunStatusMetrics.swift")
+        chat = read(IOS / "Views/Chat/AIChatView/AIChatView.swift")
+        self.assertIn("ChatRunStatusStrip(vm: vm)", chat)
+        self.assertIn("ChatRunStatusMetrics.snapshot(vm: vm)", strip)
+        self.assertIn('"— tok/s"', strip)
+        self.assertIn("addedLines: nil, removedLines: nil", metrics)
+        self.assertIn("sessionStreamOutputTokens", metrics)
+        self.assertIn("sessionStreamDuration", metrics)
+        project = read(IOS / "Minis.xcodeproj/project.pbxproj")
+        self.assertIn("/* DevelopmentKit */", project)
+
+    def test_auto_compaction_mode_persists_per_session(self):
+        modes = read(IOS / "Agent/Chat/ToolCountAutomationMode.swift")
+        store = read(IOS / "Agent/Chat/AIChatViewModel+ToolCountCompaction.swift")
+        vm = read(IOS / "Agent/Chat/AIChatViewModel.swift")
+        self.assertIn('"toolAutomation.mode.', modes)
+        self.assertIn('"toolAutomation.mode.', store)
+        self.assertIn("ToolCountAutomationMode.stored(sessionID: sessionId)", vm)
+
     def test_localization_catalog(self):
         catalog = json.loads(read(IOS / "Localizable.xcstrings"))["strings"]
         for key in ("Choose Wallpaper Photo", "Wallpaper Opacity", "Custom Conversation Background",

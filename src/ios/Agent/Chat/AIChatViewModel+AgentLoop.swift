@@ -195,10 +195,14 @@ extension AIChatViewModel {
     }
 
     func runAgentLoop(resumingAt existingMsgIdx: Int? = nil, committedBlocks: Int? = nil) async throws {
+        toolAutomationMode = ToolCountAutomationMode.stored(sessionID: sessionId)
         helperActiveLoops += 1   // [FIX-261102-13]
         defer { helperActiveLoops -= 1 }
         do {
             try await runAgentLoopCore(resumingAt: existingMsgIdx, committedBlocks: committedBlocks)
+            // Also check once after the final response, in case the threshold was
+            // reached by the last complete tool batch before the model finished.
+            _ = try await compactToolCountBoundaryIfNeeded()
         } catch {
             // [T-ctx-measure-outbound] A context-length rejection is the one
             // ground truth that our size estimate was too low (a borrowed ratio
@@ -2562,6 +2566,29 @@ extension AIChatViewModel {
                     turnUsage = TokenUsage()
                     continue
                 }
+            }
+
+            // Optional tool-count compaction runs only after the entire response
+            // and all tools in its batch are committed. The summary itself does
+            // not consume an agent request turn; start a fresh assistant bubble
+            // from the compacted history and keep the same user task running.
+            if stopReason == .toolUse, try await compactToolCountBoundaryIfNeeded() {
+                if let sealedIdx = messages.firstIndex(where: { $0.id == runMsgId }) {
+                    messages[sealedIdx].isAwaitingModelResponse = false
+                    if messages[sealedIdx].blocks.isEmpty && messages[sealedIdx].content.isEmpty {
+                        messages.remove(at: sealedIdx)
+                    }
+                }
+                let fresh = ChatMessage(role: .assistant, content: "", blocks: [])
+                fresh.isAwaitingModelResponse = true
+                messages.append(fresh)
+                msgIdx = messages.count - 1
+                runMsgId = fresh.id
+                committedBlockCount = 0
+                self.committedBlockCount = 0
+                self.prevCommittedBlockCount = 0
+                turnCount -= 1
+                continue loopLabel
             }
 
             // If the background task expired while executing tools, pause here

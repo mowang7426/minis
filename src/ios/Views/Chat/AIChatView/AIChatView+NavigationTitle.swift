@@ -421,6 +421,8 @@ extension AIChatView {
                                 .layoutPriority(-1)
                         }
                         .buttonStyle(.plain)
+                        ToolCountCompactionControls(vm: vm)
+                            .padding(.bottom, legacyLayout ? 1 : 4)
                         // Show the badge whenever thinking is enabled, and ALSO
                         // when it's Off but the active model supports deep
                         // thinking — the icon + "Off" pill is then a discoverable
