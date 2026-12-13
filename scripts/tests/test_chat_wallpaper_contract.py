@@ -73,6 +73,7 @@ class WallpaperContracts(unittest.TestCase):
         self.assertIn('"com.apple.security.application-groups"', packager)
         self.assertIn('"ldid", f"-S{ent_file}"', packager)
         self.assertIn('"ldid", "-e"', packager)
+        self.assertIn("staged = staged.resolve()", packager)
         for path in ("Minis.entitlements", "ShareExtension.entitlements", "AgentWidget.entitlements", "FileProvider.entitlements"):
             self.assertIn(path, packager)
 
