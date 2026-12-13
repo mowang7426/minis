@@ -1,4 +1,4 @@
-name: iOS Wallpaper - UNSIGNED IPA (manual)
+name: iOS Wallpaper - TrollStore + UNSIGNED IPA (manual)
 
 on:
   workflow_dispatch:
@@ -62,7 +62,7 @@ jobs:
       - name: Install host tools without upgrading existing Homebrew packages
         if: inputs.validation_only != true
         run: |
-          for formula in ninja llvm lld libarchive pkg-config; do
+          for formula in ninja llvm lld libarchive pkg-config ldid; do
             brew list --versions "$formula" >/dev/null 2>&1 || brew install "$formula"
           done
           # Homebrew split LLD from LLVM; prove the same linker mode used by
@@ -122,11 +122,11 @@ jobs:
         if: inputs.validation_only != true
         run: bash scripts/build-ios-unsigned.sh app
 
-      - name: Upload UNSIGNED IPA and build evidence (not a release or install)
+      - name: Upload IPA variants and build evidence (no App Store release)
         if: inputs.validation_only != true
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: Minis-wallpaper-UNSIGNED-IPA-${{ github.sha }}
+          name: Minis-wallpaper-IPA-${{ github.sha }}
           path: ${{ runner.temp }}/minis-ios-unsigned/dist/
           if-no-files-found: error
           retention-days: 7
@@ -144,7 +144,7 @@ jobs:
       - name: State the artifact limitations
         if: success() && inputs.validation_only != true
         run: |
-          printf '%s\n' '### UNSIGNED build only' 'Release device build; not installed, signed, notarized or runtime-tested. Re-signing the app AND all three extensions with suitable entitlements is a separate task.' >> "$GITHUB_STEP_SUMMARY"
+          printf '%s\n' '### IPA variants' 'The generic IPA is unsigned; the TrollStore IPA is ldid fake-signed with target entitlements, including App Group. Install only the latter via TrollStore. Not Apple Developer ID signed, App Store/TestFlight eligible, or runtime-tested.' >> "$GITHUB_STEP_SUMMARY"
 
       - name: State the validation-only limitations
         if: success() && inputs.validation_only == true

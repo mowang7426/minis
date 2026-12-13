@@ -62,6 +62,20 @@ class WallpaperContracts(unittest.TestCase):
         self.assertIn("-target arm64-apple-ios16.0", builder)
         self.assertIn("import PhotosUI\nimport SwiftUI\n", self.store)
 
+    def test_missing_app_group_does_not_crash_at_startup(self):
+        source = read(IOS / "Agent/Chat/AIChatViewModel+RequestBudget.swift")
+        self.assertNotIn("appGroupContainer(SharedContainerStore.appGroupID)!", source)
+        self.assertIn('appendingPathComponent("AppGroupFallback", isDirectory: true)', source)
+        self.assertIn("File Provider sharing is disabled", source)
+
+    def test_trollstore_packager_preserves_group_entitlements(self):
+        packager = read(ROOT / "scripts/package_trollstore_ipa.py")
+        self.assertIn('"com.apple.security.application-groups"', packager)
+        self.assertIn('"ldid", f"-S{ent_file}"', packager)
+        self.assertIn('"ldid", "-e"', packager)
+        for path in ("Minis.entitlements", "ShareExtension.entitlements", "AgentWidget.entitlements", "FileProvider.entitlements"):
+            self.assertIn(path, packager)
+
     def test_settings_mounted_on_ios(self):
         settings = read(IOS / "Views/Settings/AppearanceSettingsView.swift")
         self.assertIn("#if os(iOS)\n            ChatWallpaperSettingsSection()", settings)

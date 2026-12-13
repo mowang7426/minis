@@ -129,7 +129,7 @@ cache-key)
     go version
     meson --version
     python3 --version
-    brew list --versions ninja llvm lld libarchive pkg-config
+    brew list --versions ninja llvm lld libarchive pkg-config ldid
     # Tree IDs include every vendored source, patch, script, go.sum and gitlink.
     git rev-parse HEAD:deps
     git hash-object scripts/build-ios-unsigned.sh
@@ -249,11 +249,12 @@ with zipfile.ZipFile(sys.argv[1]) as ipa:
     assert not any('_CodeSignature/' in p or p.endswith('embedded.mobileprovision') for p in paths)
 print('PASS: Payload/Minis.app unsigned IPA ZIP structure')
 PY
+  python3 scripts/package_trollstore_ipa.py --app "$WORK/package/Payload/Minis.app" --dist "$DIST" --sha "$sha"
   cp "$LOCK" "$DIST/Package.resolved"
   cp LICENSE THIRD_PARTY_LICENSES.md "$DIST/"
   {
-    printf 'UNSIGNED. Not installable as-is. Not App Store, TestFlight, or runtime-tested.\nSource: https://github.com/mowang7426/minis/tree/%s\n' "$sha"
-    printf 'Upstream baseline: 91901db77349579890c2449d607a19e93caf5274\nConfiguration: Release / iphoneos / arm64 / signing disabled\nAOT: no private images; upstream empty-stub behavior (no AOT acceleration)\n'
+    printf 'Unsigned IPA: no embedded signatures or provisioning profile.\nTrollStore IPA: ldid fakesigned with per-target entitlements; install via TrollStore only. Not Apple Developer ID signed.\nSource: https://github.com/mowang7426/minis/tree/%s\n' "$sha"
+    printf 'Upstream baseline: 91901db77349579890c2449d607a19e93caf5274\nConfiguration: Release / iphoneos / arm64 / Xcode 27.1 / Xcode signing disabled\nAOT: no private images; upstream empty-stub behavior (no AOT acceleration)\n'
     [[ ! -f "$LOG/package-resolution-warning.txt" ]] || cat "$LOG/package-resolution-warning.txt"
     cat "$LOG/xcode.txt" "$LOG/native-inputs.txt"
     git submodule status --recursive
