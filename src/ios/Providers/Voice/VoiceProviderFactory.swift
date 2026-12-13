@@ -43,6 +43,8 @@ enum VoiceProviderFactory {
     /// Kept adjacent to `make(for:)` deliberately: the two must agree, and a
     /// reader changing one has to see the other.
     static func supportsVoice(for instance: ProviderInstance) -> Bool {
+        if instance.id == EdgeTTSVoiceProvider.builtinProviderId
+            || instance.id.hasPrefix(EdgeTTSVoiceProvider.builtinProviderId + "/") { return true }
         if instance.id == SystemVoiceProvider.builtinProviderId { return true }
 
         let normalizedBase = (instance.effectiveCustomBaseURL ?? "").lowercased()
@@ -69,6 +71,12 @@ enum VoiceProviderFactory {
     }
 
     static func make(for instance: ProviderInstance) -> (any VoiceProviderCapable)? {
+        // The built-in Edge engine is a synthetic provider; do not read a
+        // read a nonexistent Keychain credential or include other MyVoice engines.
+        if instance.id == EdgeTTSVoiceProvider.builtinProviderId
+            || instance.id.hasPrefix(EdgeTTSVoiceProvider.builtinProviderId + "/") {
+            return EdgeTTSVoiceProvider()
+        }
         // Built-in System engine: a single factory entry point for both cloud
         // providers and the offline System provider (Phase B). Recognised by the
         // synthetic instance's sentinel id, so it works whether callers pass the

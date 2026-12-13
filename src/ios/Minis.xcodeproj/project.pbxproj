@@ -7,6 +7,8 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		ED6E00000000000000000001 /* EdgeTTSVoiceProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED6E00000000000000000002 /* EdgeTTSVoiceProvider.swift */; };
+		ED6E00000000000000000003 /* EdgeTTSVoiceCatalog.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED6E00000000000000000004 /* EdgeTTSVoiceCatalog.swift */; };
 		21FED4B7BB6F6D9476C9992E /* VoiceProvider+System.swift in Sources */ = {isa = PBXBuildFile; fileRef = 88993FC8E3F0199C6638F664 /* VoiceProvider+System.swift */; };
 		241D530017827D7F0EB604DE /* VoiceProviderFactory.swift in Sources */ = {isa = PBXBuildFile; fileRef = F2941B643B8A2F048A2B154E /* VoiceProviderFactory.swift */; };
 		2A4FD49F872431D703328384 /* VoiceOutputPlayer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 424510790AF3FB2452D3CCE3 /* VoiceOutputPlayer.swift */; };
@@ -773,6 +775,8 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		ED6E00000000000000000002 /* EdgeTTSVoiceProvider.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EdgeTTSVoiceProvider.swift; sourceTree = "<group>"; };
+		ED6E00000000000000000004 /* EdgeTTSVoiceCatalog.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EdgeTTSVoiceCatalog.swift; sourceTree = "<group>"; };
 		0ED149397BEA7E0408C92688 /* GroupVoiceModelsView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = GroupVoiceModelsView.swift; sourceTree = "<group>"; };
 		0F5379380323FA8C6477708C /* GroupSlotPicker.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = GroupSlotPicker.swift; sourceTree = "<group>"; };
 		16FF3462D09402F14B610CD6 /* VoiceWaveformView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = VoiceWaveformView.swift; sourceTree = "<group>"; };
@@ -1634,6 +1638,8 @@
 				2BB45FC87D39AE9AB4495BE9 /* VoiceProvider+Vendors.swift */,
 				C10DA5C0FFEE261022060001 /* CloudASRProtocols.swift */,
 				88993FC8E3F0199C6638F664 /* VoiceProvider+System.swift */,
+				ED6E00000000000000000002 /* EdgeTTSVoiceProvider.swift */,
+				ED6E00000000000000000004 /* EdgeTTSVoiceCatalog.swift */,
 				A1B2C3D4E5F60718293A4B5D /* SystemVoiceCatalog.swift */,
 				F2941B643B8A2F048A2B154E /* VoiceProviderFactory.swift */,
 				86DD7E40E65177AB39C55882 /* VoiceProviderResolver.swift */,
@@ -3793,6 +3799,8 @@
 				B02B7ADBAB47BDB33F664A21 /* VoiceProvider+Vendors.swift in Sources */,
 				C10DA5C0FFEE261022060002 /* CloudASRProtocols.swift in Sources */,
 				21FED4B7BB6F6D9476C9992E /* VoiceProvider+System.swift in Sources */,
+				ED6E00000000000000000001 /* EdgeTTSVoiceProvider.swift in Sources */,
+				ED6E00000000000000000003 /* EdgeTTSVoiceCatalog.swift in Sources */,
 				A1B2C3D4E5F60718293A4B5C /* SystemVoiceCatalog.swift in Sources */,
 				241D530017827D7F0EB604DE /* VoiceProviderFactory.swift in Sources */,
 				489FD1413F4EE806C3F0C713 /* VoiceProviderResolver.swift in Sources */,

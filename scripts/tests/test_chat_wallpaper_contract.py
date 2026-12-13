@@ -77,6 +77,40 @@ class WallpaperContracts(unittest.TestCase):
         for path in ("Minis.entitlements", "ShareExtension.entitlements", "AgentWidget.entitlements", "FileProvider.entitlements"):
             self.assertIn(path, packager)
 
+    def test_edge_tts_is_the_only_imported_myvoice_engine(self):
+        provider = read(IOS / "Providers/Voice/EdgeTTSVoiceProvider.swift")
+        catalog = read(IOS / "Providers/Voice/EdgeTTSVoiceCatalog.swift")
+        factory = read(IOS / "Providers/Voice/VoiceProviderFactory.swift")
+        resolver = read(IOS / "Providers/Voice/VoiceProviderResolver.swift")
+        picker = read(IOS / "Views/Providers/UnifiedModelPicker.swift")
+        store = read(IOS / "Providers/ProviderConfigStore.swift")
+        self.assertIn('static let voiceId = "zh-CN-XiaoxiaoNeural"', provider)
+        self.assertIn("Only the bundled Edge Xiaoxiao voice is enabled", provider)
+        self.assertIn("supportsVoiceInput: Bool { false }", provider)
+        self.assertIn("EdgeTTSVoiceProvider()", factory)
+        self.assertIn("EdgeTTSVoiceCatalog.entry", picker)
+        self.assertIn("EdgeTTSVoiceProvider.builtinProviderId", resolver)
+        traits = read(IOS / "Views/Providers/ModelDisplayTraits.swift")
+        self.assertIn("requiresCredential: false", traits[traits.index("if isEdgeTTS"):traits.index("if isSystem")])
+        self.assertIn("isHidden: true", catalog)
+        self.assertIn("EdgeTTSVoiceCatalog.entry(forCompositeId: entryId)", store)
+        self.assertNotIn("MyVoiceCloud", provider + catalog)
+        self.assertNotIn("MyVoiceClone", provider + catalog)
+        self.assertNotIn("MyVoiceFlite", provider + catalog)
+        self.assertNotIn("MyVoiceRecorder", provider + catalog)
+        self.assertEqual(catalog.count("ModelEntry("), 1)
+
+    def test_edge_tts_escapes_ssml_and_uses_ephemeral_microsoft_token(self):
+        provider = read(IOS / "Providers/Voice/EdgeTTSVoiceProvider.swift")
+        self.assertIn("HMAC<SHA256>", provider)
+        self.assertIn("https://dev.microsofttranslator.com/apps/endpoint", provider)
+        self.assertIn("Bearer \\(access.bearer)", provider)
+        self.assertIn('"zh-CN-XiaoxiaoNeural"', provider)
+        for escaped in ("&amp;", "&lt;", "&gt;", "&quot;", "&apos;"):
+            self.assertIn(escaped, provider)
+        self.assertNotIn("loadAPIKey", provider)
+        self.assertNotIn("TrustedClientToken", provider)
+
     def test_settings_mounted_on_ios(self):
         settings = read(IOS / "Views/Settings/AppearanceSettingsView.swift")
         self.assertIn("#if os(iOS)\n            ChatWallpaperSettingsSection()", settings)
