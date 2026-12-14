@@ -85,7 +85,8 @@ struct ContextAutomationSettingsView: View {
                 guard !loaded else { return }
                 loaded = true
                 vm.loadContextAutomationSettings()
-                vm.restoreContextTurnLedger()
+                // Ledger reconciliation belongs to the completed history-load
+                // path. Opening settings during load must never erase saved turns.
                 mode = vm.toolAutomationMode
                 tokenWan = String(format: "%g", Double(vm.contextTokenThreshold) / 10000)
                 turns = String(vm.contextTurnThreshold)
