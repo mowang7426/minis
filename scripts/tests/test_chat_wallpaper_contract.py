@@ -292,8 +292,10 @@ class WallpaperContracts(unittest.TestCase):
         self.assertIn("composerBottomRowHeight", chat)
         self.assertNotIn("composerModelPickerHeight", chat)
         self.assertIn("chrome + floatingBarHeight + runStatusStripHeight + 16", chat)
+        self.assertIn("topBannersHeight", chat)
         messages = read(IOS / "Views/Chat/AIChatView/AIChatView+MessagesArea.swift")
         self.assertIn("floatingBarHeight: floatingBarHeight + runStatusStripHeight", messages)
+        self.assertIn("listTopInset(forTopBanners: topBannersHeight)", messages)
 
     def test_localization_catalog(self):
         catalog = json.loads(read(IOS / "Localizable.xcstrings"))["strings"]

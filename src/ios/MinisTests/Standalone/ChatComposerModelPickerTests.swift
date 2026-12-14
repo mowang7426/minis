@@ -27,7 +27,7 @@ check("local today tokens are explicitly separated from billed money", topBar.co
 check("composer no longer mounts model selector", !input.contains("composerModelPickerButton") && !chat.contains("composerModelPickerHeight"))
 check("composer height budget excludes moved row", chat.contains("composerBottomRowHeight") && chat.contains("var rows: CGFloat = 2"))
 check("run strip stays included in transcript bottom inset", messages.contains("floatingBarHeight: floatingBarHeight + runStatusStripHeight"))
-check("measured top banner remains the transcript top inset source", chat.contains("topBannersHeight") && chat.contains("listTopInset(forTopBanners: topBannersHeight)"))
+check("measured top banner remains the transcript top inset source", chat.contains("topBannersHeight") && messages.contains("listTopInset(forTopBanners: topBannersHeight)"))
 check("navigation shortcut remains available", nav.contains("showModelPicker = true"))
 print("\(failures) failure(s); static source contracts, not UI execution")
 exit(failures == 0 ? 0 : 1)
