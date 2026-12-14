@@ -211,6 +211,42 @@ extension AIChatView {
         let allToolBlocks = vm.messages
             .filter { $0.role == .assistant && !$0.isCompactedHistory }
             .flatMap { $0.blocks.filter { $0.toolStatus != nil } }
+        let runSnapshot = ChatRunStatusMetrics.snapshot(vm: vm)
+        VStack(alignment: .trailing, spacing: 6) {
+        if vm.isProcessing || runSnapshot.outputTokens != nil {
+            TimelineView(.periodic(from: .now, by: 1)) { _ in
+                let snapshot = ChatRunStatusMetrics.snapshot(vm: vm)
+                HStack(spacing: 7) {
+                    Spacer(minLength: 0)
+                    Image(systemName: "globe")
+                        .font(.system(size: 18, weight: .medium))
+                        .foregroundStyle(.secondary)
+                        .accessibilityLabel("模型服务")
+                    HStack(spacing: 8) {
+                        Text((snapshot.outputTokens ?? 0).formatted())
+                            .monospacedDigit()
+                        Image(systemName: "arrow.down")
+                            .font(.system(size: 16, weight: .medium))
+                    }
+                    .font(.system(size: 17, weight: .medium))
+                    .foregroundStyle(.primary)
+                    .padding(.horizontal, 18)
+                    .frame(minHeight: 48)
+                    .background {
+                        Capsule().fill(.ultraThinMaterial)
+                            .environment(\.colorScheme, .dark)
+                            .overlay(Capsule().fill(Color.black.opacity(0.28)))
+                    }
+                    .clipShape(Capsule())
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel("本轮输出 Token")
+                    .accessibilityValue(String(snapshot.outputTokens ?? 0))
+                }
+            }
+            .padding(.horizontal, 14)
+            .padding(.top, 6)
+            .padding(.bottom, allToolBlocks.isEmpty ? 10 : 0)
+        }
         if !allToolBlocks.isEmpty {
             // [T-ios-crash-objectdestroy-composer-uaf] Capture `vm` itself, not
             // `self`: these closures are stored in FloatingToolBar, and a
@@ -222,29 +258,24 @@ extension AIChatView {
             }, onTakeoverDone: { [vm] in
                 vm.resumeFromBrowserTakeover()
             })
-                .frame(maxWidth: maxContentWidth)
-                .padding(.horizontal, 12)
-                // [T-ios-geometry-observer-crash] onGeometryChange replaces the
-                // GeometryReader+onAppear+onChange scaffold: writing state from
-                // onChange(of: geo.*) inside the geometry-observer path re-drives
-                // layout and trips a precondition on the iOS 18 async renderer
-                // (ViewGraphGeometryObservers.needsUpdate SIGTRAP). The action
-                // also fires with the initial value, covering the old onAppear.
-                .onGeometryChange(for: CGFloat.self) { proxy in
-                    proxy.size.height
-                } action: { newH in
-                    floatingBarHeight = newH
-                }
                 // [FEAT-261025-03] Where the thumbnail rests, when trailing.
                 .onPreferenceChange(ToolPreviewDockKey.self) { dock in
                     toolPreviewDock = dock
                 }
-                .onDisappear {
-                    floatingBarHeight = 0
-                    toolPreviewDock = nil
-                }
         }
-    }
+        }
+        .frame(maxWidth: maxContentWidth)
+        .padding(.horizontal, 12)
+        // Measure the complete badge + tool-preview stack so controls avoid it.
+        .onGeometryChange(for: CGFloat.self) { proxy in
+            proxy.size.height
+        } action: { newHeight in
+            floatingBarHeight = newHeight
+        }
+        .onDisappear {
+            floatingBarHeight = 0
+            toolPreviewDock = nil
+        }
 
     /// Whether the floating tool preview is visible.
     private var hasAnyToolBlocks: Bool {
