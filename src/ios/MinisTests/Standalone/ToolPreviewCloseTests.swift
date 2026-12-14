@@ -1,6 +1,6 @@
-// Tests for [T-tool-preview-longpress-close] — long-pressing the tool status
-// bar's preview thumbnail offers to close it, and a toast says where to turn
-// it back on (Settings > Appearance > Tool Status Bar > Tool Preview Window).
+// Tests for [T-tool-preview-longpress-close] and the measured, non-overlapping
+// compact tool row. Long-press closes the thumbnail, with a re-enable hint;
+// live preview and pager remain siblings inside the composer's measured area.
 //
 // Source checks, standalone (`swift ToolPreviewCloseTests.swift`) like its
 // neighbours: the app links device-only libraries, so no XCTest bundle runs.
@@ -18,6 +18,66 @@ func read(_ rel: String) -> String { (try? String(contentsOf: ios.appendingPathC
 let sheet = read("Views/Chat/ToolLiveSheet.swift")
 let toast = read("Shared/Platform/MinisToast.swift")
 let settings = read("Views/Settings/AppearanceSettingsView.swift")
+let registry = read("Shared/Config/ConfigRegistry+Builtins.swift")
+
+func section(_ source: String, from start: String, to end: String) -> String {
+    guard let s = source.range(of: start),
+          let e = source.range(of: end, range: s.upperBound..<source.endIndex) else { return "" }
+    return String(source[s.lowerBound..<e.lowerBound])
+}
+
+let row = section(sheet, from: "private func collapsedBarContent(", to: "private func previewThumbnail(")
+let tile = section(sheet, from: "private func previewThumbnail(", to: "static let previewTrailingKey")
+let drag = section(sheet, from: "private func previewSideDrag(", to: "static var toolPreviewBinding:")
+let previewSetting = section(registry, from: "path: \"chat.toolPreview\"", to: "// [T-fold-consecutive-tools]")
+
+check("preview is enabled by default in the toolbar and Appearance",
+      sheet.contains(#"@AppStorage("toolPreviewEnabled") private var toolPreviewEnabled: Bool = true"#)
+      && settings.contains(#"@AppStorage("toolPreviewEnabled") private var toolPreviewEnabled: Bool = true"#))
+check("config registry agrees with the preview-on default",
+      previewSetting.contains(#"userDefaultsKey: "toolPreviewEnabled""#)
+      && previewSetting.contains("defaultValue: true"))
+check("preview and status/pager are HStack siblings on either side",
+      row.contains("HStack(alignment: .center, spacing: 8)")
+      && row.contains("if toolPreviewEnabled && !toolPreviewTrailing {")
+      && row.contains("if toolPreviewEnabled && toolPreviewTrailing {")
+      && row.components(separatedBy: "previewThumbnail(block: block)").count == 3
+      && row.contains("ToolStatusBar("))
+check("neither layout nor drag floats the tile over status or messages",
+      !row.isEmpty && !tile.isEmpty && !drag.isEmpty
+      && !row.contains("ZStack(") && !row.contains(".overlay")
+      && !row.contains(".offset(") && !tile.contains(".offset(")
+      && !sheet.contains("previewDragOffset") && !drag.contains(".onChanged"))
+check("the composer measures a real 100x65 thumbnail with nonnegative padding",
+      sheet.contains("private static let thumbnailWidth: CGFloat = 100")
+      && sheet.contains("private static let thumbnailHeight: CGFloat = 65")
+      && tile.contains(".frame(width: Self.thumbnailWidth, height: Self.thumbnailHeight)")
+      && row.contains(".padding(.horizontal, Self.thumbnailSideInset)")
+      && row.contains(".padding(.vertical, 4)")
+      && !row.contains("height:") && !row.contains("maxHeight:")
+      && !row.contains("GeometryReader"))
+check("status height follows the tile when enabled and shrinks when disabled",
+      row.contains("minimumHeight: toolPreviewEnabled ? Self.thumbnailHeight : 38"))
+check("message tuck docking is always cleared for the inline row",
+      row.contains(".preference(key: ToolPreviewDockKey.self, value: nil)")
+      && !sheet.contains("ToolPreviewDock.resting(")
+      && !sheet.contains("@State private var barFrame")
+      && !sheet.contains("@State private var statusBarHeight"))
+check("live snapshots, browser and tap-to-full-sheet are retained",
+      tile.contains("ToolPreviewThumbnail(")
+      && tile.contains("toolSnapshots.first(where:")
+      && tile.contains("browserPool: browserPool")
+      && tile.contains("onTap: { openTool(block) }"))
+check("menu move and horizontal swipe still switch sides, including RTL",
+      tile.contains("AppLocalized(\"Move Preview to Right\")")
+      && tile.contains("AppLocalized(\"Move Preview to Left\")")
+      && tile.contains("Self.setToolPreviewTrailing(!trailing)")
+      && tile.contains("previewSideDrag(trailing: trailing, rightToLeft: rightToLeft)")
+      && drag.contains("(trailing != rightToLeft) ? -1 : 1")
+      && drag.contains("abs(horizontal) > abs(value.translation.height)")
+      && drag.contains("Self.setToolPreviewTrailing(!trailing)"))
+check("changing sides cannot animate the thumbnail through the status",
+      !row.contains("value: toolPreviewTrailing") && !drag.contains("withAnimation"))
 
 let mountStart = sheet.range(of: "private func collapsedBarContent(")
 let mountEnd = mountStart.flatMap { sheet.range(of: "static func closeToolPreview()", range: $0.upperBound..<sheet.endIndex) }

@@ -1343,7 +1343,7 @@ extension ConfigRegistry {
             displayName: "Tool preview",
             description: "Show live preview during agent tool execution.",
             userDefaultsKey: "toolPreviewEnabled",
-            defaultValue: false
+            defaultValue: true
         ))
         // [T-fold-consecutive-tools] Settings → Appearance → Tool Calls.
         r.register(AppStorageBoolField(
@@ -1419,7 +1419,7 @@ extension ConfigRegistry {
         r.register(AppStorageBoolField(
             path: "chat.toolPreviewTrailing",
             displayName: "Tool preview on trailing side",
-            description: "Put the tool status bar's preview thumbnail (above the composer) on the trailing side and its N/M pager on the leading side, so the preview covers less of the transcript. Also set by dragging the thumbnail across or from its long-press menu (UI-261025-08).",
+            description: "Put the tool status bar's preview thumbnail beside the status on the trailing side and its N/M pager on the leading side. Both stay inside the composer's measured row, clear of the transcript. Also set by swiping the thumbnail across or from its long-press menu (UI-261025-08).",
             userDefaultsKey: "toolPreviewTrailing",
             defaultValue: false
         ))

@@ -71,7 +71,7 @@ extension AIChatView {
                 },
                 onShareMessages: { [composerActions] messageId in _ = composerActions.send(.shareMessage(messageId)) },
                 maxContentWidth: maxContentWidth ?? 0,
-                floatingBarHeight: floatingBarHeight,
+                floatingBarHeight: floatingBarHeight + runStatusStripHeight,
                 inputBarHeight: inputBarHeight,
                 // [FIX-261025-06] The composer's vertical-bar drop (0 when none).
                 composerDrop: verticalBarComposerOffset,

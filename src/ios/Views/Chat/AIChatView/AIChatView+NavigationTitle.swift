@@ -392,10 +392,9 @@ extension AIChatView {
                                 .padding(.bottom, legacyLayout ? 1 : 4)
                                 .accessibilityLabel(Text(verbatim: displayedSpeedTier.title))
                         }
-                        Button {
-                            showModelPicker = true
-                        } label: {
-                            Text("\(detail.providerLabel) · \(detail.modelName)")
+                        // Display-only here: model selection now has a 48pt
+                        // dedicated target in the composer, away from these controls.
+                        Text("\(detail.providerLabel) · \(detail.modelName)")
                                 .font(.system(size: 9))
                                 .foregroundStyle(ChatColors.secondaryText)
                                 .lineLimit(1)
@@ -418,15 +417,7 @@ extension AIChatView {
                                 // own frame doesn't crop before the navbar
                                 // gets a chance to lay it out.
                                 .fixedSize(horizontal: false, vertical: true)
-                                // A 9pt subtitle is otherwise an easy mis-tap.
-                                // Give this button its own larger target while
-                                // keeping it separate from the adjacent controls.
-                                .padding(.horizontal, 6)
-                                .frame(minHeight: 24)
-                                .contentShape(Rectangle())
                                 .layoutPriority(-1)
-                        }
-                        .buttonStyle(.plain)
                         ToolCountCompactionControls(vm: vm)
                             .padding(.bottom, legacyLayout ? 1 : 4)
                         // Show the badge whenever thinking is enabled, and ALSO

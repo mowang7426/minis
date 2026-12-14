@@ -541,6 +541,8 @@ struct AIChatView: View {
     /// `composerChromeHeight`.
     @State var composerVisibleHeight: CGFloat = 0
     @State var composerBottomRowHeight: CGFloat = 0
+    @State var composerModelPickerHeight: CGFloat = 48
+    @State var runStatusStripHeight: CGFloat = 0
     @State var composerPastedRowHeight: CGFloat = 0
 
     /// The drag handle is offered only in a regular-width window (iPad,
@@ -571,7 +573,7 @@ struct AIChatView: View {
         let chrome = composerChromeHeight
         let share = ComposerRoom.maxHeight(visibleHeight: visible, chrome: chrome)
         // The tool preview above and the input bar's 16pt of padding too.
-        let onPage = ComposerRoom.maxHeight(visibleHeight: visible, chrome: chrome + floatingBarHeight + 16, share: 1)
+        let onPage = ComposerRoom.maxHeight(visibleHeight: visible, chrome: chrome + floatingBarHeight + runStatusStripHeight + 16, share: 1)
         return max(min(share, onPage), Self.composerDefaultHeight)
     }
 
@@ -586,8 +588,8 @@ struct AIChatView: View {
         let hasAttachments = !vm.attachments.isEmpty || vm.loadingVideoCount > 0
         // inputFieldOrWaveform's top padding, composerBody's bottom padding,
         // the button row with its own bottom padding.
-        var height: CGFloat = (hasAttachments ? 11 : 16) + 10 + composerBottomRowHeight
-        var rows: CGFloat = 2
+        var height: CGFloat = (hasAttachments ? 11 : 16) + 10 + composerBottomRowHeight + composerModelPickerHeight
+        var rows: CGFloat = 3
         if hasAttachments { height += min(attachmentGridHeight, 160) + 8; rows += 1 }
         if !vm.pastedTexts.isEmpty { height += composerPastedRowHeight; rows += 1 }
         return height + (rows - 1) * 5   // the box's VStack spacing
@@ -791,6 +793,9 @@ struct AIChatView: View {
                                 .padding(.top, 5)
                                 .padding(.bottom, 4)
                                 .capsuleProtectedFrame("runStatusStrip")
+                                .modifier(ChatSearchComposerHider(hidden: isChatSearchActive))
+                                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { runStatusStripHeight = $0 }
+                                .onDisappear { runStatusStripHeight = 0 }
                             #if DEBUG
                             if isReadOnly {
                                 forkBanner

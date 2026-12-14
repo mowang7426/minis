@@ -353,22 +353,13 @@ struct FloatingToolBar: View {
     /// showing it. (The 1 Hz TimelineView below stays: the 5-second hold rule
     /// is driven by elapsed time, which no event announces.)
     @ObservedObject private var activity = SessionActivityTracker.shared
-    /// The thumbnail preview is opt-in: it floats over the conversation and
-    /// can obscure messages on compact screens. The status bar remains visible
-    /// and opens the full live tool sheet when tapped.
-    @AppStorage("toolPreviewEnabled") private var toolPreviewEnabled: Bool = false
+    /// The live thumbnail participates in the composer's measured layout,
+    /// beside the status bar rather than floating over the conversation.
+    @AppStorage("toolPreviewEnabled") private var toolPreviewEnabled: Bool = true
     /// [UI-261025-08] The preview thumbnail sits on the bar's trailing side
     /// (the pager then on the leading side). Set by dragging the thumbnail
     /// across or from its long-press menu (`setToolPreviewTrailing`).
     @AppStorage(FloatingToolBar.previewTrailingKey) private var toolPreviewTrailing: Bool = false
-    /// [UI-261025-08] How far the thumbnail is being dragged, in points
-    /// towards the other side (positive = away from the side it rests on).
-    @State private var previewDragOffset: CGFloat = 0
-    /// [FEAT-261025-03] The collapsed bar's frame (global space) and its
-    /// status bar's height, from which `ToolPreviewDock` places the resting
-    /// thumbnail for the message list.
-    @State private var barFrame: CGRect = .zero
-    @State private var statusBarHeight: CGFloat = 0
     @Environment(\.layoutDirection) private var layoutDirection
     // [T-p2-agent-in-toolbar] A tool that just finished stays on top for a
     // few seconds so its result is seen, then the bar falls back to the
@@ -559,7 +550,8 @@ struct FloatingToolBar: View {
     }
 
     private static let thumbnailWidth: CGFloat = 100
-    /// How far the thumbnail rests in from its side of the bar.
+    private static let thumbnailHeight: CGFloat = 65
+    /// Horizontal padding shared by both sides of the measured row.
     private static let thumbnailSideInset: CGFloat = 10
 
     /// The snapshot corresponding to the currently displayed tool block, matched by ID.
@@ -824,22 +816,13 @@ extension FloatingToolBar {
     }
 
     private func collapsedBarContent(block: AssistantBlock, idx: Int) -> some View {
-        // [UI-261025-08] The thumbnail rests on the leading side (default) or
-        // the trailing one, and the pager takes the other side.
-        let trailing = toolPreviewTrailing
-        let rightToLeft = layoutDirection == .rightToLeft
-        // `.offset` is physical; leading is the right edge right-to-left.
-        let sideSign: CGFloat = (trailing != rightToLeft) ? -1 : 1
-        // [FEAT-261025-03] Where the thumbnail rests when it is on the
-        // trailing side, for the message list to let a short last line run
-        // down beside it. Nil on the leading side or with the preview off:
-        // the list then keeps its usual inset.
-        let dock: ToolPreviewDock? = toolPreviewEnabled && trailing
-            ? ToolPreviewDock.resting(inBar: barFrame, onRight: trailing != rightToLeft,
-                                      width: Self.thumbnailWidth, sideInset: Self.thumbnailSideInset,
-                                      statusBarHeight: statusBarHeight)
-            : nil
-        return ZStack(alignment: trailing ? .bottomTrailing : .bottomLeading) {
+        // The thumbnail and status/pager are siblings, not overlapping layers.
+        // Their full height is measured by the composer on both preview sides.
+        HStack(alignment: .center, spacing: 8) {
+            if toolPreviewEnabled && !toolPreviewTrailing {
+                previewThumbnail(block: block)
+            }
+
             ToolStatusBar(
                 block: block,
                 toolBlocks: toolBlocks,
@@ -847,60 +830,51 @@ extension FloatingToolBar {
                 expanded: $expanded,
                 selectedIdx: $selectedIdx,
                 selectedAt: $selectedAt,
-                previewInset: toolPreviewEnabled ? Self.thumbnailWidth + 18 : 0,
-                previewTrailing: trailing
+                minimumHeight: toolPreviewEnabled ? Self.thumbnailHeight : 38,
+                previewTrailing: toolPreviewTrailing
             )
-            .onGeometryChange(for: CGFloat.self) { proxy in
-                proxy.size.height
-            } action: { [height = $statusBarHeight] in
-                height.wrappedValue = $0
-            }
+            .frame(minWidth: 0, maxWidth: .infinity)
 
-            if toolPreviewEnabled {
-                ToolPreviewThumbnail(
-                    block: block,
-                    snapshot: toolSnapshots.first(where: { $0.id == block.toolUseId }),
-                    browserPool: browserPool,
-                    onTap: { openTool(block) }
-                )
-                // [T-tool-preview-longpress-close] Long-press offers to turn the
-                // preview off. Mounted here, not inside ToolPreviewThumbnail,
-                // because that view renders itself again for a sub agent's
-                // inner tool and the menus would nest.
-                .contentShape(.contextMenuPreview, RoundedRectangle(cornerRadius: 8))
-                .contextMenu {
-                    // [UI-261025-08] Move to the other side - the same switch
-                    // as the drag. Worded and drawn by the physical side it
-                    // lands on (the label is computed from the layout
-                    // direction; the arrow glyph mirrors with it).
-                    let toRight = !trailing != rightToLeft
-                    Button {
-                        Self.setToolPreviewTrailing(!trailing)
-                    } label: {
-                        Label(toRight ? AppLocalized("Move Preview to Right") : AppLocalized("Move Preview to Left"),
-                              systemImage: trailing ? "arrow.left.to.line" : "arrow.right.to.line")
-                    }
-                    Button(role: .destructive) {
-                        Self.closeToolPreview()
-                    } label: {
-                        Label(AppLocalized("Close Preview Window"), systemImage: "eye.slash")
-                    }
-                }
-                // 10 pt in from its side, plus the drag towards the other one.
-                .offset(x: sideSign * (Self.thumbnailSideInset + previewDragOffset))
-                .highPriorityGesture(previewSideDrag(trailing: trailing, rightToLeft: rightToLeft))
+            if toolPreviewEnabled && toolPreviewTrailing {
+                previewThumbnail(block: block)
             }
         }
+        .padding(.horizontal, Self.thumbnailSideInset)
+        .padding(.vertical, 4)
         .animation(.easeInOut(duration: 0.15), value: idx)
-        .animation(.spring(response: 0.35, dampingFraction: 0.8), value: toolPreviewTrailing)
-        // The bar's own frame: the thumbnail's drag offset does not move it,
-        // so a drag in progress does not re-publish the dock every frame.
-        .onGeometryChange(for: CGRect.self) { proxy in
-            proxy.frame(in: .global)
-        } action: { [frame = $barFrame] in
-            frame.wrappedValue = $0
+        // No tile intrudes into the transcript, so do not tuck messages around it.
+        .preference(key: ToolPreviewDockKey.self, value: nil)
+    }
+
+    /// Kept separate to bound the SwiftUI expression's type-checking cost.
+    private func previewThumbnail(block: AssistantBlock) -> some View {
+        let trailing = toolPreviewTrailing
+        let rightToLeft = layoutDirection == .rightToLeft
+        return ToolPreviewThumbnail(
+            block: block,
+            snapshot: toolSnapshots.first(where: { $0.id == block.toolUseId }),
+            browserPool: browserPool,
+            onTap: { openTool(block) }
+        )
+        .frame(width: Self.thumbnailWidth, height: Self.thumbnailHeight)
+        // [T-tool-preview-longpress-close] Mounted here, not inside the tile,
+        // which renders itself again for a sub agent's inner tool.
+        .contentShape(.contextMenuPreview, RoundedRectangle(cornerRadius: 8))
+        .contextMenu {
+            let toRight = !trailing != rightToLeft
+            Button {
+                Self.setToolPreviewTrailing(!trailing)
+            } label: {
+                Label(toRight ? AppLocalized("Move Preview to Right") : AppLocalized("Move Preview to Left"),
+                      systemImage: trailing ? "arrow.left.to.line" : "arrow.right.to.line")
+            }
+            Button(role: .destructive) {
+                Self.closeToolPreview()
+            } label: {
+                Label(AppLocalized("Close Preview Window"), systemImage: "eye.slash")
+            }
         }
-        .preference(key: ToolPreviewDockKey.self, value: dock)
+        .highPriorityGesture(previewSideDrag(trailing: trailing, rightToLeft: rightToLeft))
     }
 
     static let previewTrailingKey = "toolPreviewTrailing"
@@ -908,11 +882,10 @@ extension FloatingToolBar {
     /// towards the other side to move there.
     private static let previewSwitchDistance: CGFloat = 80
 
-    /// [UI-261025-08] The one switch for the thumbnail's side, shared by the
-    /// drag and the long-press menu: stores the preference with a haptic; the
-    /// bar animates the move (the `.animation(value: toolPreviewTrailing)`
-    /// above). Static and writing the store, so the menu action captures no
-    /// view ([T-ios-crash-objectdestroy-composer-uaf]).
+    /// [UI-261025-08] The shared side switch for the drag and long-press menu.
+    /// Swaps the row's children in place, with no animated travel over the status
+    /// bar. Static and writing the store, so menu actions capture no view
+    /// ([T-ios-crash-objectdestroy-composer-uaf]).
     static func setToolPreviewTrailing(_ trailing: Bool) {
         let store = UserDefaults.standard
         guard store.bool(forKey: previewTrailingKey) != trailing else { return }
@@ -920,28 +893,20 @@ extension FloatingToolBar {
         UIImpactFeedbackGenerator(style: .medium).impactOccurred()
     }
 
-    /// [UI-261025-08] Dragging the thumbnail: it follows the finger, and on
-    /// release moves to the other side if it travelled (with the fling) far
-    /// enough that way, else springs back. Minimum distance 8, so a tap
-    /// (open the tool) and the long-press menu are left alone - the same
-    /// high-priority drag the speech capsule uses beside its taps. Captures
-    /// the offset Binding only.
+    /// [UI-261025-08] A horizontal swipe changes sides on release. The tile
+    /// stays in its measured slot during the gesture, never covering the status
+    /// or messages. Minimum distance 8 preserves tap and long-press handling.
     private func previewSideDrag(trailing: Bool, rightToLeft: Bool) -> some Gesture {
         // Screen x grows rightwards; "towards the other side" is rightwards
         // from the left edge - leading left-to-right, trailing right-to-left.
         let towardsSign: CGFloat = (trailing != rightToLeft) ? -1 : 1
         return DragGesture(minimumDistance: 8, coordinateSpace: .global)
-            .onChanged { [offset = $previewDragOffset] value in
-                // A little give the wrong way, free travel the right way.
-                offset.wrappedValue = max(-16, towardsSign * value.translation.width)
-            }
-            .onEnded { [offset = $previewDragOffset] value in
+            .onEnded { value in
+                let horizontal = value.translation.width
+                guard abs(horizontal) > abs(value.translation.height) else { return }
                 let travel = towardsSign * value.predictedEndTranslation.width
                 if travel > Self.previewSwitchDistance {
                     Self.setToolPreviewTrailing(!trailing)
-                }
-                withAnimation(.spring(response: 0.35, dampingFraction: 0.8)) {
-                    offset.wrappedValue = 0
                 }
             }
     }
@@ -955,7 +920,7 @@ extension FloatingToolBar {
     /// through `closeToolPreview()` for the same where-to-re-enable toast.
     static var toolPreviewBinding: Binding<Bool> {
         Binding(
-            get: { (UserDefaults.standard.object(forKey: "toolPreviewEnabled") as? Bool) ?? false },
+            get: { (UserDefaults.standard.object(forKey: "toolPreviewEnabled") as? Bool) ?? true },
             set: { on in
                 if on { UserDefaults.standard.set(true, forKey: "toolPreviewEnabled") } else { closeToolPreview() }
             })
@@ -3477,10 +3442,11 @@ private struct ToolStatusBar: View {
     /// [T-agent-manual-hold] Stamped when the user picks with the arrows, so
     /// the owner can expire the manual choice after a minute.
     @Binding var selectedAt: Date
-    /// Room kept for the preview thumbnail on its side (0: no thumbnail).
-    var previewInset: CGFloat = 0
+    /// Match the measured thumbnail height when enabled; keep the bar compact
+    /// when it is hidden. A minimum (not fixed height) allows larger text to grow.
+    var minimumHeight: CGFloat = 38
     /// [UI-261025-08] The thumbnail is on the trailing side: the pager moves
-    /// to the leading side and the room is kept at the trailing end.
+    /// to the leading side, without reserving any overlay inset.
     var previewTrailing = false
 
     var body: some View {
@@ -3522,10 +3488,9 @@ private struct ToolStatusBar: View {
 
             if !previewTrailing { pager }
         }
-        .padding(.leading, previewInset > 0 && !previewTrailing ? previewInset : 12)
-        .padding(.trailing, previewInset > 0 && previewTrailing ? previewInset : 12)
+        .padding(.horizontal, 12)
         .padding(.vertical, 5)
-        .frame(minHeight: 38)
+        .frame(minHeight: minimumHeight)
         .frame(maxWidth: .infinity)
         .modifier(ToolStatusBarSurface())
     }
@@ -3564,6 +3529,9 @@ private struct ToolStatusBar: View {
                         step: { move(to: (selectedIdx ?? displayedIdx) + 1) },
                         jump: { move(to: toolBlocks.count - 1) })
                 }
+                // Keep the count/arrows legible; the adjacent title truncates.
+                .fixedSize(horizontal: true, vertical: false)
+                .layoutPriority(1)
                 // Clear of the status icon when it leads the bar.
                 .padding(.trailing, previewTrailing ? 6 : 0)
             }

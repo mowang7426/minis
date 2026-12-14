@@ -132,6 +132,11 @@ extension AIChatView {
 
                 inputFieldOrWaveform
 
+                composerModelPickerButton
+                    .padding(.horizontal, 12)
+                    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { composerModelPickerHeight = $0 }
+                    .accessibilitySortPriority(2)
+
                 inputBottomRow
                     // [T-ios-de-voice-toolbar] Measure the row so the
                     // read-aloud toggle can decide whether its label fits.

@@ -270,6 +270,26 @@ class WallpaperContracts(unittest.TestCase):
         self.assertIn('"toolAutomation.mode.', store)
         self.assertIn("ToolCountAutomationMode.stored(sessionID: sessionId)", vm)
 
+    def test_chat_controls_do_not_overlap_messages(self):
+        tools = read(IOS / "Views/Chat/ToolLiveSheet.swift")
+        row = tools.split("private func collapsedBarContent(", 1)[1].split("private func previewThumbnail(", 1)[0]
+        self.assertIn("HStack(alignment: .center, spacing: 8)", row)
+        self.assertIn("minimumHeight: toolPreviewEnabled ? Self.thumbnailHeight : 38", row)
+        self.assertIn(".preference(key: ToolPreviewDockKey.self, value: nil)", row)
+        self.assertNotIn("ZStack(", row)
+        self.assertNotIn(".offset(", row)
+        controls = read(IOS / "Views/Chat/AIChatView/AIChatView+ComposerControls.swift")
+        self.assertIn("var composerModelPickerButton: some View", controls)
+        self.assertNotIn("private var composerModelPickerButton", controls)
+        self.assertIn("frame(maxWidth: .infinity, minHeight: 48", controls)
+        nav = read(IOS / "Views/Chat/AIChatView/AIChatView+NavigationTitle.swift")
+        self.assertEqual(nav.count("showModelPicker = true"), 1)
+        chat = read(IOS / "Views/Chat/AIChatView/AIChatView.swift")
+        self.assertIn("composerBottomRowHeight + composerModelPickerHeight", chat)
+        self.assertIn("chrome + floatingBarHeight + runStatusStripHeight + 16", chat)
+        messages = read(IOS / "Views/Chat/AIChatView/AIChatView+MessagesArea.swift")
+        self.assertIn("floatingBarHeight: floatingBarHeight + runStatusStripHeight", messages)
+
     def test_localization_catalog(self):
         catalog = json.loads(read(IOS / "Localizable.xcstrings"))["strings"]
         for key in ("Choose Wallpaper Photo", "Wallpaper Opacity", "Custom Conversation Background",
