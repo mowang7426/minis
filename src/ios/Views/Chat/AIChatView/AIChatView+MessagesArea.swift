@@ -276,6 +276,7 @@ extension AIChatView {
             floatingBarHeight = 0
             toolPreviewDock = nil
         }
+    }
 
     /// Whether the floating tool preview is visible.
     private var hasAnyToolBlocks: Bool {
