@@ -60,6 +60,8 @@ jobs:
           bash scripts/build-ios-unsigned.sh syntax
           swift src/ios/MinisTests/Standalone/ToolPreviewCloseTests.swift
           swift src/ios/MinisTests/Standalone/ChatComposerModelPickerTests.swift
+          swift src/ios/MinisTests/Standalone/ChatRunControlPanelTests.swift
+          swift src/ios/MinisTests/Standalone/ExecutionBatchGateTests.swift
 
       - name: Install host tools without upgrading existing Homebrew packages
         if: inputs.validation_only != true

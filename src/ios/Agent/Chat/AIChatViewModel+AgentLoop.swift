@@ -195,6 +195,10 @@ extension AIChatViewModel {
     }
 
     func runAgentLoop(resumingAt existingMsgIdx: Int? = nil, committedBlocks: Int? = nil) async throws {
+        let executionControl = ChatExecutionControl.shared
+        let executionSession = executionControlSessionID
+        executionControl.beginRun(for: executionSession)
+        defer { executionControl.finishRun(for: self.executionControlSessionID) }
         toolAutomationMode = ToolCountAutomationMode.stored(sessionID: sessionId)
         helperActiveLoops += 1   // [FIX-261102-13]
         defer { helperActiveLoops -= 1 }
@@ -332,6 +336,13 @@ extension AIChatViewModel {
         var helperClosingNudgeSent = false
 
         var userSystemPrompt = baseSystemPrompt
+        switch ChatExecutionControl.shared.mode(for: executionControlSessionID) {
+        case .auto: break
+        case .step:
+            userSystemPrompt += "\n\n<execution-mode>Manual batch-step mode: each explicit Continue approves exactly the currently proposed complete tool batch. Tools in an approved batch may run concurrently. Native permission and confirmation checks remain mandatory.</execution-mode>"
+        case .plan:
+            userSystemPrompt += "\n\n<execution-mode>Planning only: provide an actionable plan in text and do not call tools. All tool calls are blocked by the application and will return a paired failure without execution; do not claim to have inspected or changed the device.</execution-mode>"
+        }
         // `var` for [T-ios-switch-model-next-request]: a mid-turn model switch
         // replaces it so the next request carries the new model's limits.
         var activeModel = ProviderConfigStore.shared.entry(for: entry.id)?.model ?? selectedModel
@@ -2331,6 +2342,44 @@ extension AIChatViewModel {
             }
             #endif
 
+            // One scheduling decision for the entire model-emitted batch. Auto is
+            // unchanged; Step approves this batch once and the TaskGroup below
+            // still runs it concurrently; Plan synthesizes paired failures here.
+            // Recovery/UserAsk batch identity is needed for synthetic Plan results too.
+            currentBatchAssistantRaw = deferredAssistantRaw
+            currentBatchToolUseIds = toolEntries.map(\.id)
+            let executionControl = ChatExecutionControl.shared
+            let executionSession = self.executionControlSessionID
+            let executionDecision = try await executionControl.waitForBatch(
+                sessionID: executionSession,
+                tools: toolEntries.map { (id: $0.id, name: $0.name) }
+            )
+            var outcomesByIndex: [Int: ToolExecOutcome] = [:]
+            if case .plan = executionDecision {
+                let message = "Planning only: tool was not executed; no command, file operation, or native request was submitted."
+                for (idx, tu) in toolEntries.enumerated() {
+                    if msgIdx >= 0, msgIdx < messages.count,
+                       tu.blockIdx >= 0, tu.blockIdx < messages[msgIdx].blocks.count {
+                        messages[msgIdx].blocks[tu.blockIdx].toolStatus = .failed(message: message)
+                        messages[msgIdx].blocks[tu.blockIdx].content = message
+                    }
+                    outcomesByIndex[idx] = ToolExecOutcome(
+                        toolId: tu.id, toolName: tu.name,
+                        resultPart: .toolResult(id: tu.id, name: tu.name, content: message, isError: true),
+                        snapshotEntry: nil, snapshotItem: nil, cancelled: false
+                    )
+                }
+            }
+            let batchTicket: UUID? = {
+                if case .approved(let ticket) = executionDecision { return ticket }
+                return nil
+            }()
+            defer { executionControl.finishBatch(batchTicket, sessionID: executionSession) }
+            try Task.checkCancellation()
+
+            if case .plan = executionDecision {
+                // Already populated with paired, side-effect-free failures above.
+            } else {
             // Reset the global stop-signal once for the whole batch.
             // Concurrent tool tasks (below) only READ this flag; resetting
             // inside any single task would race-clear a stop initiated for
@@ -2343,10 +2392,6 @@ extension AIChatViewModel {
             // with its source index and stitch results back in order after
             // every task completes.
             let toolsSnapshot = tools
-            // [T-user-ask] Recovery snapshot for a user_ask in this batch.
-            currentBatchAssistantRaw = deferredAssistantRaw
-            currentBatchToolUseIds = toolEntries.map(\.id)
-            var outcomesByIndex: [Int: ToolExecOutcome] = [:]
             await withTaskGroup(of: (Int, ToolExecOutcome).self) { group in
                 var added = 0
                 var harvested = 0
@@ -2404,6 +2449,7 @@ extension AIChatViewModel {
                     outcomesByIndex[pair.0] = pair.1
                     harvested += 1
                 }
+            }
             }
 
             // Stitch outcomes back in original tool_use order so the

@@ -116,13 +116,12 @@ extension AIChatViewModel {
                 }
             }
             do {
-                var thinkLvl = sessionId.flatMap { ProviderConfigStore.shared.inferenceConfig(for: $0)?.thinkingLevel } ?? .off
-                // [T-fallback-thinking-preclamp] Clamp to the CURRENT entry's
-                // effective max BEFORE building the request — the session's
-                // persisted level may exceed what this (possibly re-resolved)
-                // model accepts, and the protocol-extension clamp only knows
-                // the catalog max, not the entry-level override.
-                if let entry = resolveCurrentEntry() {
+                let userThinkLvl = sessionId.flatMap { ProviderConfigStore.shared.inferenceConfig(for: $0)?.thinkingLevel } ?? .off
+                let requestEntry = checkedEntryId.flatMap { ProviderConfigStore.shared.entry(for: $0) } ?? resolveCurrentEntry()
+                var thinkLvl = ChatExecutionControl.shared.requestThinkingLevel(
+                    sessionID: executionControlSessionID, entry: requestEntry, messages: messages, userLevel: userThinkLvl)
+                // Clamp after style selection against this attempt's live entry.
+                if let entry = requestEntry {
                     thinkLvl = min(thinkLvl, entry.effectiveMaxThinkingLevel)
                 }
                 // [T-provider-live-check] This ladder re-sends on ONE provider
@@ -385,16 +384,13 @@ extension AIChatViewModel {
                 // distinguish fallbackable errors from network errors.
                 let currentModel = currentEntryId.flatMap { ProviderConfigStore.shared.entry(for: $0)?.model } ?? model
                 let maxTok = dynamicMaxTokens(provider: currentProvider, model: currentModel, lastContextTokens: lastContextTokens)
-                var thinkLvl = sessionId.flatMap { ProviderConfigStore.shared.inferenceConfig(for: $0)?.thinkingLevel } ?? .off
-                // [T-fallback-thinking-preclamp] When falling back (e.g. a
-                // Responses-API primary at xhigh → a Chat-API seed model that
-                // tops out at high), the session's persisted level was passed
-                // through unclamped and 400'd ("Invalid reasoning_effort:
-                // xhigh"): the existing effectiveMaxThinkingLevel clamp below
-                // runs only AFTER a successful request, to update the
-                // persisted config. Clamp for THIS request up front; the
-                // post-success write-back stays so the next turn starts right.
-                if let eid = currentEntryId, let entry = ProviderConfigStore.shared.entry(for: eid) {
+                let userThinkLvl = sessionId.flatMap { ProviderConfigStore.shared.inferenceConfig(for: $0)?.thinkingLevel } ?? .off
+                let requestEntry = currentEntryId.flatMap { ProviderConfigStore.shared.entry(for: $0) }
+                var thinkLvl = ChatExecutionControl.shared.requestThinkingLevel(
+                    sessionID: executionControlSessionID, entry: requestEntry, messages: requestMessages, userLevel: userThinkLvl)
+                // Each fallback attempt is independently selected and clamped
+                // against that member's effective entry ceiling.
+                if let entry = requestEntry {
                     thinkLvl = min(thinkLvl, entry.effectiveMaxThinkingLevel)
                 }
                 // [FEAT-261031-01] As in streamWithAutoRetry: record only.

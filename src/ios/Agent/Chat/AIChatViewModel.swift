@@ -1536,6 +1536,11 @@ final class AIChatViewModel: ObservableObject, SpeechControlling {
     var sessionId: String? {
         didSet {
             if sessionId != oldValue {
+                if oldValue == nil {
+                    ChatExecutionControl.shared.promoteDraftSession(
+                        draftID: "execution-draft-\(vmInstanceId)", to: sessionId
+                    )
+                }
                 toolAutomationMode = ToolCountAutomationMode.stored(sessionID: sessionId)
                 toolCountManualCompactPending = false
                 toolCountCompactionSkipNotice = nil
