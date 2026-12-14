@@ -4,6 +4,8 @@ import SwiftUI
     @ObservedObject var vm: AIChatViewModel
     @ObservedObject private var execution = ChatExecutionControl.shared
     @ObservedObject private var jobs = AgentJobRegistry.shared
+    @ObservedObject private var slots = SessionConcurrencyManager.shared
+    @ObservedObject private var connection = ChatSessionConnectionStatus.shared
     @Environment(\.dismiss) private var dismiss
 
     private var sessionID: String { vm.executionControlSessionID }
@@ -55,6 +57,15 @@ import SwiftUI
             LabeledContent("上下文占用", value: percent(snapshot.contextFraction))
             LabeledContent("本轮输出 Token", value: snapshot.outputTokens.map(String.init) ?? "暂无数据")
             LabeledContent("输出速度", value: snapshot.tokensPerSecond.map { String(format: "%.1f Token/秒", $0) } ?? "暂无数据")
+            TimelineView(.periodic(from: .now, by: 1)) { timeline in
+                let status = connection.status(for: sessionID)
+                let longWait = status.phase == .waiting && timeline.date.timeIntervalSince(status.since) >= 30
+                LabeledContent("模型连接", value: longWait ? "仍在等待模型响应" : status.detail)
+            }
+            if let sid = vm.sessionId, let position = slots.suspendedSessions.firstIndex(of: sid) {
+                Label("等待运行名额 · 队列第 \(position + 1) 位", systemImage: "hourglass")
+                    .font(.subheadline).foregroundStyle(.secondary)
+            }
             Text("工具结束比例不是整个任务的预计完成百分比；没有数据时不会估算。")
                 .font(.caption).foregroundStyle(.secondary)
             if vm.isProcessing {

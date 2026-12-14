@@ -356,6 +356,11 @@ extension AIChatViewModel {
         provider: any AgentProvider,
         promptTokens: Int = 0
     ) async throws -> StreamResult {
+        let connectionSessionID = await MainActor.run { self.executionControlSessionID }
+        let connectionToken = await MainActor.run {
+            ChatSessionConnectionStatus.shared.begin(sessionID: connectionSessionID)
+        }
+        var connectionSawEvent = false
         var result = StreamResult()
         var currentTextBlockIdx: Int? = nil
         var currentThinkingBlockIdx: Int? = nil
@@ -520,6 +525,13 @@ extension AIChatViewModel {
             }
             stallWatchdog.endWait()
             guard let event = maybeEvent else { break }
+            if !connectionSawEvent {
+                connectionSawEvent = true
+                await MainActor.run {
+                    ChatSessionConnectionStatus.shared.receivedEvent(
+                        sessionID: connectionSessionID, token: connectionToken)
+                }
+            }
             trace.consumerEvent()
             try Task.checkCancellation()
             // [StreamDiag] Per-event timeline. Throttled: the first 5 events of
@@ -1167,6 +1179,10 @@ extension AIChatViewModel {
         // the caller never receives a half-parsed StreamResult.
         try Task.checkCancellation()
         } catch is CancellationError {
+            await MainActor.run {
+                ChatSessionConnectionStatus.shared.fail(
+                    sessionID: connectionSessionID, token: connectionToken, cancelled: true)
+            }
             traceEnd = .userstop
             // Flush any throttled text to the block before propagating cancellation,
             // so handleUserCancelledCleanup sees the full streamed content.
@@ -1185,6 +1201,10 @@ extension AIChatViewModel {
             }
             throw CancellationError()
         } catch {
+            await MainActor.run {
+                ChatSessionConnectionStatus.shared.fail(
+                    sessionID: connectionSessionID, token: connectionToken, cancelled: false)
+            }
             result.isStreamInterrupted = true
             _streamError = error
         }
@@ -1225,6 +1245,10 @@ extension AIChatViewModel {
             _ = await MainActor.run { self.feedDynamicTTS(buf, force: true) }
         }
         traceEnd = .finished
+        await MainActor.run {
+            ChatSessionConnectionStatus.shared.finish(
+                sessionID: connectionSessionID, token: connectionToken)
+        }
         return result
     }
 

@@ -1,7 +1,18 @@
 import SwiftUI
 
+/// Presentation-only settings shared by the status strip and floating badge.
+enum ChatRunOutputPreferences {
+    static let tokensVisibleKey = "chat.statusStrip.outputTokensVisible"
+    static let speedVisibleKey = "chat.statusStrip.outputSpeedVisible"
+    static let placementKey = "chat.statusStrip.outputMetricPlacement"
+    enum Placement: String { case tokensInBadge, speedInBadge }
+}
+
 /// Compact, evidence-based run metrics strip; nil values show a dash, not fake progress.
 @MainActor struct ChatRunStatusStrip: View {
+    @AppStorage(ChatRunOutputPreferences.tokensVisibleKey) private var tokensVisible = true
+    @AppStorage(ChatRunOutputPreferences.speedVisibleKey) private var speedVisible = true
+    @AppStorage(ChatRunOutputPreferences.placementKey) private var outputPlacement = ChatRunOutputPreferences.Placement.tokensInBadge.rawValue
     @ObservedObject var vm: AIChatViewModel
     @Environment(\.sizeCategory) private var sizeCategory
     @State private var showDetails = false
@@ -18,7 +29,7 @@ import SwiftUI
                     if geometry.size.width < 360 || largeType {
                         VStack(spacing: 8) {
                             HStack(spacing: 9) { lightning; counter(snapshot); status(snapshot); Spacer(minLength: 0) }
-                            HStack(spacing: 8) { rings(snapshot); changes(snapshot); Spacer(); speed(snapshot) }
+                            HStack(spacing: 8) { rings(snapshot); changes(snapshot); Spacer(); outputMetric(snapshot) }
                         }
                         .font(.system(size: 12, weight: .medium, design: .monospaced))
                     } else {
@@ -33,7 +44,7 @@ import SwiftUI
                             separator
                             changes(snapshot)
                             separator
-                            speed(snapshot)
+                            outputMetric(snapshot)
                         }
                         .font(.system(size: 12, weight: .medium, design: .monospaced))
                     }
@@ -128,6 +139,24 @@ import SwiftUI
         }.buttonStyle(.plain).accessibilityLabel("输出速度，\(value.tokensPerSecond.map { String(format: "每秒 %.1f Token", $0) } ?? "暂无数据")")
     }
 
+    private var showsTokensInBadge: Bool {
+        ChatRunOutputPreferences.Placement(rawValue: outputPlacement) != .speedInBadge
+    }
+
+    @ViewBuilder
+    private func outputMetric(_ value: ChatRunStatusSnapshot) -> some View {
+        if showsTokensInBadge ? speedVisible : tokensVisible {
+            if showsTokensInBadge { speed(value) } else { tokens(value) }
+        }
+    }
+
+    private func tokens(_ value: ChatRunStatusSnapshot) -> some View {
+        Button { showDetails = true } label: {
+            Text(value.outputTokens.map { "\($0) ↓" } ?? "— ↓")
+                .monospacedDigit().lineLimit(1).minimumScaleFactor(0.65)
+        }.buttonStyle(.plain).accessibilityLabel("本轮输出 Token 数，\(value.outputTokens.map(String.init) ?? "暂无数据")")
+    }
+
     private var details: some View {
         NavigationView {
             TimelineView(.periodic(from: .now, by: 1)) { _ in
@@ -144,6 +173,17 @@ import SwiftUI
                         Text("工具结束比例：\(percent(value.toolFraction))")
                         Text("本轮输出 Token：\(value.outputTokens.map { String($0) } ?? "暂无数据")")
                         Text("输出速度：\(value.tokensPerSecond.map { String(format: "%.1f Token/秒", $0) } ?? "暂无数据")")
+                    }
+                    Section("输出显示") {
+                        Toggle("显示 Token 数", isOn: $tokensVisible)
+                            .disabled(tokensVisible && !speedVisible)
+                        Toggle("显示输出速度", isOn: $speedVisible)
+                            .disabled(speedVisible && !tokensVisible)
+                        Toggle("在徽章显示速度", isOn: Binding(
+                            get: { !showsTokensInBadge },
+                            set: { outputPlacement = $0 ? ChatRunOutputPreferences.Placement.speedInBadge.rawValue : ChatRunOutputPreferences.Placement.tokensInBadge.rawValue }))
+                        Text("Token 数与速度至少保留一项。这里只改变显示，不修改模型、会话或统计数据。")
+                            .font(.caption).foregroundStyle(.secondary)
                     }
                     Section("代码行数") {
                         Text("新增：\(value.addedLines.map(String.init) ?? "暂无可验证数据")")
