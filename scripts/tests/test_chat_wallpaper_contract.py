@@ -247,6 +247,7 @@ class WallpaperContracts(unittest.TestCase):
         self.assertIn("parseTokenWan", settings)
         self.assertIn("parseTurns", settings)
         self.assertIn("setContextAutomationThresholds", settings)
+        self.assertNotIn("restoreContextTurnLedger()", settings)
         self.assertIn("compactBefore(anchor, allowDuringProcessing: true)", extension)
         self.assertIn("toolCountAutomaticCompactionSuppressed = true", extension)
         self.assertIn("compactToolCountBoundaryIfNeeded()", loop)
