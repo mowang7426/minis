@@ -44,6 +44,7 @@ extension AIChatViewModel {
         SendPerf.detail("check.ensureFixedTokens", since: perfFixed, "fixed=\(contextFixedTokens)")
         let m = contextMeasurement()
         let measured = m.measured
+        publishContextCompactionProgress(usedTokens: measured, isEstimated: true)
         let result = policy.check(estimatedTokens: measured, contextWindow: contextWindow)
         // [CtxMeter] decide — every capacity decision with its inputs, so a
         // field log can replay why a turn compacted, stopped or was sent.
@@ -122,6 +123,7 @@ extension AIChatViewModel {
         lastDispatchWindow = resolvedContextWindow(for: model).window
         lastDispatchRatio = contextCalibrationRatio(for: modelId)
         lastDispatchPredicted = ContextSizeMeter.calibrated(lastDispatchEstimate, ratio: lastDispatchRatio)
+        publishContextCompactionProgress(usedTokens: lastDispatchPredicted, isEstimated: true)
         return lastDispatchPredicted
     }
 
@@ -472,8 +474,7 @@ extension AIChatViewModel {
     func publishMeasuredContextUsage() {
         ensureContextFixedTokens()
         let measured = measureOutboundContextTokens()
-        guard measured > 0 else { return }
-        publishContextUsage(liveContextTokens: measured)
+        publishContextUsage(liveContextTokens: measured, isEstimated: true)
     }
 
     /// Legacy compatibility — returns true if any intervention is needed before send.
@@ -761,8 +762,12 @@ extension AIChatViewModel {
     /// one let three of them fill the slots, so the summary was followed by
     /// reminders instead of the user's last requests.
     static func isRealUserText(_ msg: AgentMessage) -> Bool {
-        guard msg.role == .user else { return false }
+        guard msg.role == .user,
+              !msg.parts.contains(where: { if case .toolResult = $0 { return true }; return false }) else { return false }
         return msg.parts.contains { part in
+            // An image-only prompt is still a real user task and must remain
+            // verbatim when the summary drops optional warm-up messages.
+            if case .imageData = part { return true }
             guard case .text(let t) = part else { return false }
             let trimmed = t.drop { $0 == " " || $0 == "\n" || $0 == "\t" || $0 == "\r" }
             guard !trimmed.isEmpty else { return false }
@@ -1105,7 +1110,11 @@ extension AIChatViewModel {
         // size the compacted range.
         let allRaw = await ChatStore.shared.loadMessages(sessionId: sessionId)
         var firstKeptMessageId: String? = nil
-        if let bso = boundaryUIMsg.sourceSortOrder,
+        if let anchor = boundaryUIMsg.historyAnchorId {
+            firstKeptMessageId = agentHistory.last(where: { $0.anchorId == anchor })?.dbMessageId
+        }
+        if firstKeptMessageId == nil,
+           let bso = boundaryUIMsg.lastSourceSortOrder ?? boundaryUIMsg.sourceSortOrder,
            let rawMsg = allRaw.first(where: { $0.sortOrder == bso }) {
             firstKeptMessageId = rawMsg.id
         }
@@ -1398,10 +1407,28 @@ extension AIChatViewModel {
             version: 2
         )
         logger.info("[Compact] Persisting v2 marker: id=\(marker.id.prefix(8)) lcmId=\(lastCompactedMessageId.prefix(8)) lcmHistoryIdx=\(lcmHistoryIdx ?? -1)/agentHistory.count=\(self.agentHistory.count) historyCount=\(historyCount) includesBoundary=\(includesBoundary)")
+        guard self.sessionId == sessionId, !Task.isCancelled,
+              !(allowDuringProcessing && userDidCancel) else {
+            statusMsg.content = "Compaction cancelled."
+            statusMsg.isCompactLoading = false
+            return
+        }
+        restoreContextTurnLedger()  // checkpoint the old marker before installing the new one
         await ChatStore.shared.insertCompactMarker(marker)
+        // insertCompactMarker returns Void. A failed write must never advance
+        // the in-memory summary or reset the completed-turn baseline.
+        guard let stored = await ChatStore.shared.getCompactMarker(id: marker.id),
+              stored.sessionId == sessionId, stored.summary == marker.summary,
+              stored.lastCompactedMessageId == marker.lastCompactedMessageId,
+              self.sessionId == sessionId else {
+            statusMsg.content = "Compaction failed: summary marker could not be verified in storage."
+            statusMsg.isCompactLoading = false
+            return
+        }
 
-        // Phase B: update cache so effectiveAgentHistory() starts using the new summary immediately.
-        self.cachedLatestMarker = marker
+        // Phase B: update cache only after a verified durable marker.
+        self.cachedLatestMarker = stored
+        resetContextTurnsAfterCompaction()
 
         // Phase B: do NOT mutate agentHistory. It stays full; summary is synthesized
         // at inference time via effectiveAgentHistory().

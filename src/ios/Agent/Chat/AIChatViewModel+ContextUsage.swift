@@ -60,7 +60,16 @@ extension AIChatViewModel {
     /// this is what makes the glow follow a multi-tool turn in real time
     /// instead of changing colour only when the whole turn finishes. The
     /// message-side usage (and the footer capsule) is untouched.
-    func publishContextUsage(liveContextTokens: Int? = nil) {
+    func publishContextUsage(liveContextTokens: Int? = nil, isEstimated: Bool = false) {
+        // The toolbar snapshot is current outbound context, never the last
+        // billable input count. A usage event calibrates the meter at its call
+        // site; remeasure because the just-produced response is now history.
+        if let liveContextTokens, isEstimated {
+            publishContextCompactionProgress(usedTokens: max(0, liveContextTokens), isEstimated: true)
+        } else {
+            ensureContextFixedTokens()
+            publishContextCompactionProgress(usedTokens: measureOutboundContextTokens(), isEstimated: true)
+        }
         let reported = messages.last(where: {
             $0.role == .assistant && ($0.usage?.latestContextTokens ?? 0) > 0
         })

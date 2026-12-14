@@ -200,6 +200,8 @@ extension AIChatViewModel {
         executionControl.beginRun(for: executionSession)
         defer { executionControl.finishRun(for: self.executionControlSessionID) }
         toolAutomationMode = ToolCountAutomationMode.stored(sessionID: sessionId)
+        loadContextAutomationSettings()
+        restoreContextTurnLedger()
         helperActiveLoops += 1   // [FIX-261102-13]
         defer { helperActiveLoops -= 1 }
         do {
@@ -825,6 +827,27 @@ extension AIChatViewModel {
             // report still describes the pre-compaction request.
             offloadContextIfNeeded(model: activeModelForOffload, lastContextTokens: measureOutboundContextTokens())
 
+            // One pre-request boundary for new input, retries, queued prompts
+            // and tool continuations. All pending user parts are now in history.
+            if try await compactToolCountBoundaryIfNeeded() {
+                if let sealedIdx = messages.firstIndex(where: { $0.id == runMsgId }) {
+                    messages[sealedIdx].isAwaitingModelResponse = false
+                    if messages[sealedIdx].blocks.isEmpty && messages[sealedIdx].content.isEmpty {
+                        messages.remove(at: sealedIdx)
+                    }
+                }
+                let fresh = ChatMessage(role: .assistant, content: "", blocks: [])
+                fresh.isAwaitingModelResponse = true
+                messages.append(fresh)
+                msgIdx = messages.count - 1
+                runMsgId = fresh.id
+                committedBlockCount = 0
+                self.committedBlockCount = 0
+                self.prevCommittedBlockCount = 0
+            } else if let liveIdx = messages.firstIndex(where: { $0.id == runMsgId }) {
+                msgIdx = liveIdx
+            }
+
             // [T-chat-auto-compact-inloop] In-loop context guard. checkContext-
             // BeforeSend only runs at the SEND entry point; a single turn that
             // fans out into many tool iterations can blow past the compact/
@@ -1146,6 +1169,9 @@ extension AIChatViewModel {
             // `max_tokens` from it. Taken before the image budget, like every
             // other measurement, so estimate and calibration stay comparable.
             let dispatchInputTokens = recordContextDispatch(history: contextHistory, model: activeModel)
+            // Check the final outbound payload too (request-local reminders and
+            // image budgeting may differ from the history measured above).
+            try enforceContextAutomationSendLimit()
             logger.info("[CtxMeter] dispatch model=\(activeModel.id) estimate=\(self.lastDispatchEstimate) ratio=\(String(format: "%.3f", self.lastDispatchRatio)) predicted=\(dispatchInputTokens) maxTokens=\(self.dynamicMaxTokens(provider: provider, model: activeModel, lastContextTokens: dispatchInputTokens))")
             contextHistory = applyRequestImageBudget(contextHistory)
             // [T-msgidx-oob] Re-resync before subscripting. The loop-top resync
@@ -2114,6 +2140,11 @@ extension AIChatViewModel {
                 // it names the backup model when one took over. Passing it here
                 // (rather than letting the persist layer look up the session) is
                 // what keeps attribution correct across a silent switch.
+                let completedUserID = currentContextTurnUserID()
+                let continuesInternally = scheduledResumeNudgeOwed
+                    || (UserAskSettings.load().textAskNudge && userAskExposed && !textAskNudgeSent
+                        && !userAskAskedThisRun && helperConfig == nil
+                        && UserAskTextAsk.endsWithDecisionRequest(assistantText))
                 if let persistedId = await persistAgentMessage(assistantMessage, tokenUsage: turnUsage, thoughtSignatures: sigMap, streamInterruptCount: interruptCount, modelEntryId: activeEntryId),
                    assistantAgentIdx < agentHistory.count {
                     agentHistory[assistantAgentIdx].dbMessageId = persistedId
@@ -2123,7 +2154,13 @@ extension AIChatViewModel {
                     // successful (re)stream CLEARS a previously-persisted error rather
                     // than leaving the stale one in the DB (retry-then-succeed, edge #5).
                     if msgIdx < messages.count {
-                        await ChatStore.shared.updateMessageErrorInfo(messageId: persistedId, errorInfo: messages[msgIdx].error)
+                        let finalError = messages[msgIdx].error
+                        await ChatStore.shared.updateMessageErrorInfo(messageId: persistedId, errorInfo: finalError)
+                        if stopReason == .endTurn, !canResume, finalError == nil,
+                           !assistantText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
+                           !continuesInternally {
+                            await recordCompletedContextTurn(userID: completedUserID, assistantID: persistedId)
+                        }
                     }
                 }
                 hitTurnLimit = false
@@ -2633,7 +2670,8 @@ extension AIChatViewModel {
                 committedBlockCount = 0
                 self.committedBlockCount = 0
                 self.prevCommittedBlockCount = 0
-                turnCount -= 1
+                // This iteration already dispatched a model request. Compaction
+                // must not refund its turn and bypass maxAgentTurns.
                 continue loopLabel
             }
 

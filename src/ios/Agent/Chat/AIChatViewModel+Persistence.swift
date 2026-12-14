@@ -297,6 +297,13 @@ extension AIChatViewModel {
             // Still mount minis even for empty sessions so /var/minis works in terminal
             logger.info("🔍MOUNT loadSession empty-session fallback, still mounting for \(sessionId)")
             mountMinis(for: sessionId)
+            cachedLatestMarker = nil
+            agentHistory = []
+            messages.removeAll { !$0.isQueued }
+            _ = seedContextCalibration()
+            loadContextAutomationSettings()
+            restoreContextTurnLedger()
+            publishMeasuredContextUsage()
             return
         }
 
@@ -977,9 +984,10 @@ extension AIChatViewModel {
         // the measurement too; rows written before the pair existed keep the
         // stamped report until the next response, rather than showing an
         // uncalibrated number.
-        if seedContextCalibration() {
-            publishMeasuredContextUsage()
-        }
+        _ = seedContextCalibration()
+        loadContextAutomationSettings()
+        restoreContextTurnLedger()
+        publishMeasuredContextUsage()
         // [T-ios-context-usage-realtime-crossing] Adopt the loaded tier as the
         // baseline: opening a session that is already at 75% is not a
         // crossing, and the previous session's rate-limit state must not
@@ -1167,6 +1175,8 @@ extension AIChatViewModel {
             initialGroupId = nil
             draftModelSource = source
         }
+        contextFixedTokens = 0
+        publishMeasuredContextUsage()
         logger.info("🔑DRAFT [vm=\(self.vmInstanceId)] model chosen on draft group=\(self.initialGroupId?.prefix(8) ?? "-") entry=\(self.draftEntryId?.prefix(8) ?? "-") — no session created")
     }
 
@@ -2445,6 +2455,16 @@ extension AIChatViewModel {
                     warmUpDropByMarker[marker.id] = preAnchorPruned.count - fitted.kept.count
                 }
                 preAnchorPruned = fitted.kept
+            }
+
+            // The latest real task is mandatory, not optional warm-up. Keep
+            // its original parts (including attachments) even if the fit pass
+            // removed every warm-up turn. Existing paired tool pruning remains
+            // unchanged; a real user request contains no tool-result carrier.
+            if let taskIdx = Self.lastRealUserTextIndex(in: history, upToIncluding: history.count - 1),
+               taskIdx <= anchorIdx,
+               !preAnchorPruned.contains(where: { $0.anchorId == history[taskIdx].anchorId }) {
+                preAnchorPruned.insert(history[taskIdx], at: 0)
             }
 
             var result: [AgentMessage] = []

@@ -469,6 +469,8 @@ final class AIChatViewModel: ObservableObject, SpeechControlling {
                   notifSid == sid else { return }
             Task { @MainActor in
                 self.cancelWorkBoundToPreviousModel(reason: "user switched model")
+                self.contextFixedTokens = 0
+                self.publishMeasuredContextUsage()
             }
         }
 
@@ -1323,8 +1325,14 @@ final class AIChatViewModel: ObservableObject, SpeechControlling {
     @Published var slashMenuSelectedIndex = -1
     /// Whether a compaction is in progress.
     @Published var isCompacting = false
-    /// Optional tool-count compaction is separate from the context-window policy.
+    /// Optional Token/turn policy is independent of native context protection.
     @Published var toolAutomationMode = ToolCountAutomationMode.stored(sessionID: nil)
+    @Published var contextCompactionProgress = ContextCompactionProgress()
+    @Published var contextTokenThreshold = ContextAutomationSettings.defaultTokens
+    @Published var contextTurnThreshold = ContextAutomationSettings.defaultTurns
+    @Published var completedContextTurns = 0
+    var contextTurnLedger = ContextTurnLedger()
+    var contextTurnLedgerSessionID: String?
     @Published var toolCountManualCompactPending = false
     @Published var toolCountCompactionSkipNotice: String?
     @Published var dismissedToolCountDiagnostic: String?
@@ -1542,6 +1550,10 @@ final class AIChatViewModel: ObservableObject, SpeechControlling {
                     )
                 }
                 toolAutomationMode = ToolCountAutomationMode.stored(sessionID: sessionId)
+                loadContextAutomationSettings()
+                contextCompactionProgress = ContextCompactionProgress()
+                contextTurnLedgerSessionID = nil
+                completedContextTurns = 0
                 toolCountManualCompactPending = false
                 toolCountCompactionSkipNotice = nil
                 dismissedToolCountDiagnostic = nil
