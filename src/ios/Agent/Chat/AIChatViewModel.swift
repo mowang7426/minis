@@ -1536,7 +1536,7 @@ final class AIChatViewModel: ObservableObject, SpeechControlling {
     var sessionId: String? {
         didSet {
             if sessionId != oldValue {
-                if oldValue == nil {
+                if oldValue == nil, let sessionId {
                     ChatExecutionControl.shared.promoteDraftSession(
                         draftID: "execution-draft-\(vmInstanceId)", to: sessionId
                     )

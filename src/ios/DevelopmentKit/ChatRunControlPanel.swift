@@ -195,7 +195,7 @@ import SwiftUI
 
     private func toolStatusTitle(_ status: ToolBlockStatus?) -> String {
         guard let status else { return "未知状态" }
-        switch status {
+        return switch status {
         case .streaming: "正在生成调用参数"
         case .running: "执行中"
         case .success: "已完成"
@@ -206,7 +206,7 @@ import SwiftUI
 
     private func toolSymbol(_ status: ToolBlockStatus?) -> String {
         guard let status else { return "questionmark.circle" }
-        switch status {
+        return switch status {
         case .streaming, .running: "arrow.trianglehead.2.clockwise"
         case .success: "checkmark.circle.fill"
         case .failed: "xmark.circle.fill"
@@ -216,7 +216,7 @@ import SwiftUI
 
     private func toolColor(_ status: ToolBlockStatus?) -> Color {
         guard let status else { return .secondary }
-        switch status {
+        return switch status {
         case .streaming, .running: .orange
         case .success: .green
         case .failed: .red
