@@ -418,6 +418,12 @@ extension AIChatView {
                                 // own frame doesn't crop before the navbar
                                 // gets a chance to lay it out.
                                 .fixedSize(horizontal: false, vertical: true)
+                                // A 9pt subtitle is otherwise an easy mis-tap.
+                                // Give this button its own larger target while
+                                // keeping it separate from the adjacent controls.
+                                .padding(.horizontal, 6)
+                                .frame(minHeight: 24)
+                                .contentShape(Rectangle())
                                 .layoutPriority(-1)
                         }
                         .buttonStyle(.plain)

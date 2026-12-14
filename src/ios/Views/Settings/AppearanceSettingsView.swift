@@ -205,7 +205,7 @@ struct AppearanceSettingsView: View {
     /// so a change made in the Move-to-Group sheet or by minis-config shows
     /// here at once.
     @AppStorage(AutoGroupingSetting.key) private var autoGroupingOn = AutoGroupingSetting.defaultValue
-    @AppStorage("toolPreviewEnabled") private var toolPreviewEnabled: Bool = true
+    @AppStorage("toolPreviewEnabled") private var toolPreviewEnabled: Bool = false
     /// [FEAT-261024-04] Show Unread Section / its size.
     @ObservedObject private var unreadSection = UnreadSectionModel.shared
     /// [FEAT-261107-09] The section follows the Recent rules.

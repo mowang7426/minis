@@ -353,7 +353,10 @@ struct FloatingToolBar: View {
     /// showing it. (The 1 Hz TimelineView below stays: the 5-second hold rule
     /// is driven by elapsed time, which no event announces.)
     @ObservedObject private var activity = SessionActivityTracker.shared
-    @AppStorage("toolPreviewEnabled") private var toolPreviewEnabled: Bool = true
+    /// The thumbnail preview is opt-in: it floats over the conversation and
+    /// can obscure messages on compact screens. The status bar remains visible
+    /// and opens the full live tool sheet when tapped.
+    @AppStorage("toolPreviewEnabled") private var toolPreviewEnabled: Bool = false
     /// [UI-261025-08] The preview thumbnail sits on the bar's trailing side
     /// (the pager then on the leading side). Set by dragging the thumbnail
     /// across or from its long-press menu (`setToolPreviewTrailing`).
@@ -952,7 +955,7 @@ extension FloatingToolBar {
     /// through `closeToolPreview()` for the same where-to-re-enable toast.
     static var toolPreviewBinding: Binding<Bool> {
         Binding(
-            get: { (UserDefaults.standard.object(forKey: "toolPreviewEnabled") as? Bool) ?? true },
+            get: { (UserDefaults.standard.object(forKey: "toolPreviewEnabled") as? Bool) ?? false },
             set: { on in
                 if on { UserDefaults.standard.set(true, forKey: "toolPreviewEnabled") } else { closeToolPreview() }
             })

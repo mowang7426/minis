@@ -1343,7 +1343,7 @@ extension ConfigRegistry {
             displayName: "Tool preview",
             description: "Show live preview during agent tool execution.",
             userDefaultsKey: "toolPreviewEnabled",
-            defaultValue: true
+            defaultValue: false
         ))
         // [T-fold-consecutive-tools] Settings → Appearance → Tool Calls.
         r.register(AppStorageBoolField(
