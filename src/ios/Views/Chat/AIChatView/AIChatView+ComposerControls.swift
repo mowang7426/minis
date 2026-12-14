@@ -59,64 +59,6 @@ extension AIChatView {
         }
     }
 
-    /// A dedicated, full-width model target in the composer. The tiny resolved
-    /// subtitle is now display-only; the group-name shortcut remains available.
-    /// This primary entry is easy to hit without touching compaction/thinking.
-    var composerModelPickerButton: some View {
-        let display = SessionModelDisplay(store: configStore,
-                                           draftGroupId: vm.initialGroupId,
-                                           draftEntryId: vm.draftEntryId)
-        let name = display.displayName(for: vm.sessionId)
-        let detail = display.resolvedDetail(for: vm.sessionId)
-        let hasBinding = vm.sessionId != nil && configStore.binding(for: vm.sessionId!) != nil
-        let hasProviders = !configStore.instances.isEmpty
-        let entry = vm.resolveCurrentEntry()
-        let authed = hasBinding || hasProviders
-        let low = authed && ModelQuotaStatusDot.isLow(instanceId: entry?.providerInstanceId,
-                                                       modelId: entry?.baseModel.id)
-
-        return Button {
-            showModelPicker = true
-        } label: {
-            HStack(spacing: 9) {
-                ModelQuotaStatusDot(isAuthed: authed,
-                                    instanceId: entry?.providerInstanceId,
-                                    modelId: entry?.baseModel.id)
-                VStack(alignment: .leading, spacing: 1) {
-                    Text("Model", comment: "Label above the active model in the chat composer")
-                        .font(.caption2)
-                        .foregroundStyle(ChatColors.tertiaryText)
-                    Text(name)
-                        .font(.system(size: 14, weight: .semibold))
-                        .foregroundStyle(ChatColors.primaryText)
-                        .lineLimit(1)
-                        .truncationMode(.tail)
-                    if let detail {
-                        Text("\(detail.providerLabel) · \(detail.modelName)")
-                            .font(.system(size: 10))
-                            .foregroundStyle(ChatColors.secondaryText)
-                            .lineLimit(1)
-                            .truncationMode(.tail)
-                    }
-                }
-                Spacer(minLength: 4)
-                Image(systemName: "chevron.up.chevron.down")
-                    .font(.system(size: 13, weight: .semibold))
-                    .foregroundStyle(ChatColors.secondaryText)
-            }
-            .padding(.horizontal, 13)
-            .frame(maxWidth: .infinity, minHeight: 48, alignment: .leading)
-            .background(Color.secondary.opacity(0.10), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous)
-                .stroke(Color.primary.opacity(0.10), lineWidth: 0.5))
-            .contentShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel(Text("模型", comment: "VoiceOver label for the composer model picker"))
-        .accessibilityValue(Text(low ? "\(name)，配额较低" : name))
-        .accessibilityHint(Text("打开模型选择器", comment: "VoiceOver hint for the composer model picker"))
-    }
-
     /// Bottom toolbar under the text field (+ / edit-exit / mic / send).
     /// Returns AnyView to keep `inputBar`'s generic type compact; SwiftUI
     /// runtime demangle chokes on deep nested types otherwise.

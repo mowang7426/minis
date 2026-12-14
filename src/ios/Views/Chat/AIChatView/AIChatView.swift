@@ -541,7 +541,6 @@ struct AIChatView: View {
     /// `composerChromeHeight`.
     @State var composerVisibleHeight: CGFloat = 0
     @State var composerBottomRowHeight: CGFloat = 0
-    @State var composerModelPickerHeight: CGFloat = 48
     @State var runStatusStripHeight: CGFloat = 0
     @State var composerPastedRowHeight: CGFloat = 0
 
@@ -588,8 +587,8 @@ struct AIChatView: View {
         let hasAttachments = !vm.attachments.isEmpty || vm.loadingVideoCount > 0
         // inputFieldOrWaveform's top padding, composerBody's bottom padding,
         // the button row with its own bottom padding.
-        var height: CGFloat = (hasAttachments ? 11 : 16) + 10 + composerBottomRowHeight + composerModelPickerHeight
-        var rows: CGFloat = 3
+        var height: CGFloat = (hasAttachments ? 11 : 16) + 10 + composerBottomRowHeight
+        var rows: CGFloat = 2
         if hasAttachments { height += min(attachmentGridHeight, 160) + 8; rows += 1 }
         if !vm.pastedTexts.isEmpty { height += composerPastedRowHeight; rows += 1 }
         return height + (rows - 1) * 5   // the box's VStack spacing

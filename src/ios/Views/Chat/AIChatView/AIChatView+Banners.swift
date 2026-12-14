@@ -78,6 +78,7 @@ extension AIChatView {
     @ViewBuilder
     var topBanners: some View {
         VStack(spacing: 0) {
+            ChatTopModelBalanceBar(vm: vm, store: configStore, onPickModel: { showModelPicker = true })
             if vm.isCompacting {
                 HStack(spacing: 8) {
                     ProgressView()
