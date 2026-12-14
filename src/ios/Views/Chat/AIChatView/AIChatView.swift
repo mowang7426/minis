@@ -508,6 +508,7 @@ struct AIChatView: View {
     /// [T-scheduled-banner] [T-error-banner-under-navbar] Measured height of
     /// everything in `topBanners` together — what the list must start below.
     @State var topBannersHeight: CGFloat = 0
+    @State var topModelBarHeight: CGFloat = 0
     @Environment(\.horizontalSizeClass) var hSizeClass
 
     /// [T-ios-de-voice-toolbar] Measured width of the composer's bottom row,
@@ -1025,7 +1026,7 @@ struct AIChatView: View {
                 .overlay(alignment: .top) {
                     if !chatUsesVerticalBar {
                         PendingAskJumpSlot(sessionId: vm.sessionId, bannersHeight: topBannersHeight,
-                                           maxContentWidth: maxContentWidth)
+                                           maxContentWidth: maxContentWidth, modelHeaderHeight: topModelBarHeight)
                     }
                 }
         }

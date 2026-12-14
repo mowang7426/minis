@@ -4,7 +4,7 @@ import SwiftUI
 /// presentation surface: provider binding and conversation history stay put.
 @MainActor struct ChatTopModelBalanceBar: View {
     @ObservedObject var vm: AIChatViewModel
-    let store: ProviderConfigStore
+    @ObservedObject var store: ProviderConfigStore
     let onPickModel: () -> Void
     @State private var showQuota = false
     @State private var showToday = false
@@ -19,9 +19,10 @@ import SwiftUI
         HStack(spacing: 8) {
             Button(action: onPickModel) {
                 HStack(spacing: 8) {
-                    ModelQuotaStatusDot(isAuthed: instanceID != nil,
-                                        instanceId: instanceID,
-                                        modelId: entry?.baseModel.id)
+                    // A model binding is not proof of authentication.
+                    Image(systemName: "cpu")
+                        .font(.caption).foregroundStyle(.secondary)
+                        .accessibilityHidden(true)
                     VStack(alignment: .leading, spacing: 1) {
                         Text("模型").font(.caption2).foregroundStyle(ChatColors.tertiaryText)
                         Text(display.displayName(for: vm.sessionId))
@@ -73,7 +74,7 @@ import SwiftUI
             Label(title, systemImage: symbol)
                 .font(.system(size: 10, weight: .medium))
                 .lineLimit(1).minimumScaleFactor(0.8)
-                .frame(maxWidth: .infinity, minHeight: 20)
+                .frame(maxWidth: .infinity, minHeight: 30)
                 .background(.ultraThinMaterial, in: Capsule())
         }
         .buttonStyle(.plain)
@@ -106,7 +107,13 @@ import SwiftUI
         return quota.pools(of: subjectID).flatMap { pool -> [(String, String, Decimal)] in
             guard case .currency(let code) = pool.unit else { return [] }
             return pool.windows.compactMap { window in
-                guard !window.isRolling, window.calendarPeriod == .day, let used = window.amounts?.used else { return nil }
+                guard !window.isRolling, window.calendarPeriod == .day,
+                      let reset = window.resetsAt, reset > Date(),
+                      reset.timeIntervalSinceNow <= 26 * 3600,
+                      Calendar.current.isDateInToday(window.observedAt),
+                      Date().timeIntervalSince(window.observedAt) >= 0,
+                      Date().timeIntervalSince(window.observedAt) <= 15 * 60,
+                      let used = window.amounts?.used, used >= 0 else { return nil }
                 return (pool.vendorLabel ?? window.id, code, used)
             }
         }
@@ -145,13 +152,20 @@ import SwiftUI
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("完成") { dismiss() } } }
             .task { await loadUsage() }
-            .refreshable { await loadUsage() }
+            .refreshable {
+                if let instanceID { _ = await quota.refresh(instanceId: instanceID, forced: true, reason: "todaySpendRefresh") }
+                await loadUsage()
+            }
+            .onReceive(NotificationCenter.default.publisher(for: .NSCalendarDayChanged)) { _ in
+                Task { await loadUsage() }
+            }
         }
     }
 
     private func loadUsage() async {
         loading = true
         defer { loading = false }
+        if let instanceID { quota.refreshIfDue(instanceId: instanceID, reason: "todaySpendOpened") }
         var query = UsageQuery(range: .today, timeZone: .current, now: Date())
         query.groupBy = .provider
         query.loadLiveProviders()

@@ -304,6 +304,8 @@ struct PendingAskJumpSlot: View {
     /// The top banners' height (AIChatView.topBannersHeight).
     let bannersHeight: CGFloat
     let maxContentWidth: CGFloat?
+    /// Model header above the scheduled capsule; excludes transient banners.
+    var modelHeaderHeight: CGFloat = 0
     @ObservedObject private var registry = AgentJobRegistry.shared
     @ObservedObject private var dismissals = ScheduledBannerDismissals.shared
 
@@ -322,7 +324,7 @@ struct PendingAskJumpSlot: View {
             .frame(maxWidth: maxContentWidth ?? .infinity, alignment: .trailing)
             .padding(.horizontal, 12)
             // The capsule's row starts 6 pt down (ScheduledTaskBanner.card).
-            .padding(.top, capsuleShown ? 6 : bannersHeight + 6)
+            .padding(.top, capsuleShown ? modelHeaderHeight + 6 : bannersHeight + 6)
             .frame(maxWidth: .infinity, alignment: .top)
             .animation(.easeInOut(duration: 0.2), value: capsuleShown)
             .capsuleProtectedFrame("pendingAskButton")
