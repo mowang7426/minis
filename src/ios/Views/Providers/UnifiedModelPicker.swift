@@ -110,7 +110,7 @@ struct ModelPickerConfig {
     /// strategy) instead of downgrading to a direct-entry binding. Falls back to
     /// `onSelect` when nil.
     var onSelectInGroup: (@MainActor (ModelEntry, ModelGroup) -> Void)?
-    var onAddMulti: (@MainActor (Set<String>) -> Void)?
+    var onAddMulti: (@MainActor ([String]) -> Void)?
 
     enum Mode { case single, multi }
     enum GroupScope {
@@ -239,7 +239,7 @@ struct ModelPickerConfig {
                 let groupEntryIds = Set(store.agentLoopGroupIds.compactMap { store.group(for: $0) }.flatMap(\.memberEntryIds))
                 return entries.union(groupEntryIds)
             },
-            onAddMulti: { ids in for id in ids.sorted() { store.addAgentLoopEntry(id) } }
+            onAddMulti: { ids in for id in ids { store.addAgentLoopEntry(id) } }
         )
     }
 }
@@ -265,6 +265,8 @@ struct UnifiedModelPicker: View {
     @State private var debouncedSearch = ""
     @State private var searchDebounceTask: Task<Void, Never>?
     @State private var selectedEntryIds: Set<String> = []
+    /// Ordered separately from the membership set: Set iteration is not user intent.
+    @State private var selectedEntryOrder: [String] = []
     @State private var expandedGroupIds: Set<String> = []
     @State private var collapsedInstanceIds: Set<String> = []
     @State private var collapseSeeded = false
@@ -837,13 +839,13 @@ struct UnifiedModelPicker: View {
                 guard !ids.isEmpty else { return }
                 let store = ProviderConfigStore.shared
                 let name = Self.uniqueGroupName(for: dir, store: store)
-                let group = ModelGroup(name: name, memberEntryIds: ids.sorted())
+                let group = ModelGroup(name: name, memberEntryIds: ids)
                 store.addGroup(group)
                 if let dir {
                     if dir == .input { store.voiceInputGroupId = group.id }
                     else { store.voiceOutputGroupId = group.id }
                 }
-                if let firstId = ids.sorted().first {
+                if let firstId = ids.first {
                     if let entry = store.entry(for: firstId) {
                         parentConfig.onSelect?(entry)
                     } else if VoiceProviderResolver.isSystemEntry(firstId) {
@@ -879,7 +881,7 @@ struct UnifiedModelPicker: View {
             }
             ToolbarItem(placement: .topBarTrailing) {
                 Button("Add (\(selectedEntryIds.count))") {
-                    config.onAddMulti?(selectedEntryIds)
+                    config.onAddMulti?(selectedEntryOrder)
                     dismiss()
                 }
                 .font(.body.weight(.semibold))
@@ -1630,10 +1632,11 @@ struct UnifiedModelPicker: View {
     }
 
     private func toggleSelection(_ entryId: String) {
-        if selectedEntryIds.contains(entryId) {
-            selectedEntryIds.remove(entryId)
+        if selectedEntryIds.remove(entryId) != nil {
+            selectedEntryOrder.removeAll { $0 == entryId }
         } else {
             selectedEntryIds.insert(entryId)
+            selectedEntryOrder.append(entryId)
         }
     }
 

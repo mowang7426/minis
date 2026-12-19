@@ -98,6 +98,23 @@ extension AIChatView {
                 .padding(.horizontal, 10).padding(.top, 5)
                 .accessibilityElement(children: .combine)
             }
+            if let notice = vm.fallbackStatusNotice {
+                HStack(spacing: 8) {
+                    Image(systemName: "arrow.triangle.2.circlepath")
+                        .foregroundStyle(.tint)
+                    Text(notice)
+                        .font(.caption)
+                        .foregroundStyle(ChatColors.primaryText)
+                        .lineLimit(2)
+                        .fixedSize(horizontal: false, vertical: true)
+                    Spacer(minLength: 4)
+                }
+                .padding(.horizontal, 12).padding(.vertical, 7)
+                .background(.ultraThinMaterial)
+                .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+                .padding(.horizontal, 10).padding(.top, 5)
+                .accessibilityElement(children: .combine)
+            }
             if let sid = vm.sessionId {
                 ScheduledTaskBanner(sessionId: sid)
             }

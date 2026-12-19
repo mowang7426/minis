@@ -1197,6 +1197,12 @@ final class AIChatViewModel: ObservableObject, SpeechControlling {
     /// silenced to a log line ([T-silence-auto-notices]).
     @Published var transientNotice: String?
 
+    /// In-memory success notice for an automatic model-group fallback. This is
+    /// intentionally separate from `transientNotice`: the chat header renders
+    /// it as a lightweight top banner, while the fallback trail remains useful
+    /// in the assistant transcript / retry log. Never persisted.
+    @Published var fallbackStatusNotice: String?
+
     @Published var autoRetryAttempt: Int = 0
     /// [FIX-261106-07] Attempts in the ladder now running (5 for a network
     /// error, 2 for a server 5xx inside a group, 1 for a 429 retry), so the

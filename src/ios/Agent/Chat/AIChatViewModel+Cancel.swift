@@ -105,6 +105,7 @@ extension AIChatViewModel {
     /// model at the next request too (before that it waited for the next turn).
     @MainActor
     func cancelWorkBoundToPreviousModel(reason: String) {
+        clearFallbackStatusNotice(reason: "user-model-switch")
         let hasLoop = currentTask != nil
         let retryLadderLive = autoRetryAttempt > 0 || autoRetryCountdown > 0
         let hadLoop = hasLoop && retryLadderLive
@@ -177,6 +178,7 @@ extension AIChatViewModel {
     /// agent backlog, the running sub agents and the scheduled tasks are left
     /// alone, and their results keep reaching this conversation.
     func cancel(scope: StopScope = .everything) {
+        clearFallbackStatusNotice(reason: "user-cancel")
         let lastBlocks = (messages.last?.role == .assistant) ? messages.last!.blocks.count : -1
         let lastRole = messages.last.map { $0.role == .assistant ? "assistant" : "user" } ?? "nil"
         logger.info("⏹️ cancel() START scope=\(scope.rawValue) session=\(self.sessionId ?? "nil") isProcessing=\(self.isProcessing) lastRole=\(lastRole) lastBlocks=\(lastBlocks) currentTask=\(self.currentTask != nil)")

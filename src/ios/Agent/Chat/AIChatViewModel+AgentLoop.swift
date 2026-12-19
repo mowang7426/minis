@@ -210,6 +210,10 @@ extension AIChatViewModel {
             // reached by the last complete tool batch before the model finished.
             _ = try await compactToolCountBoundaryIfNeeded()
         } catch {
+            // [T-ios-fallback-status-notice] A notice is only a success hint
+            // for the request that actually recovered. If the whole run fails
+            // (or is cancelled), never leave that hint above the failed turn.
+            clearFallbackStatusNotice(reason: "agent-loop-failed")
             // [T-ctx-measure-outbound] A context-length rejection is the one
             // ground truth that our size estimate was too low (a borrowed ratio
             // after a model switch, a stale one on a legacy session, content the
@@ -262,6 +266,7 @@ extension AIChatViewModel {
         // turn produces is attached later, by the epilogues below.
         clearSupersededErrors(reason: "agent-loop-start",
                               keeping: existingMsgIdx.flatMap { messages.indices.contains($0) ? messages[$0] : nil })
+        clearFallbackStatusNotice(reason: "agent-loop-start")
 
         // [T-ios-empty-after-toolresult-reminder] Fresh turn → allow one reminder retry.
         didInjectEmptyToolReminderThisRun = false
@@ -1286,6 +1291,16 @@ extension AIChatViewModel {
                 userSystemPrompt += memoryStatusFragment
                 fallbackTrigger += 1
                 if !fallbackReasons.isEmpty {
+                    let oldEntry = prevEntryId.flatMap { ProviderConfigStore.shared.entry(for: $0) }
+                    let oldInstance = oldEntry.flatMap { ProviderConfigStore.shared.instance(for: $0.providerInstanceId) }
+                    let oldLabel = oldEntry.map { entry in
+                        let instance = oldInstance?.label ?? entry.model.provider
+                        return "\(entry.model.displayName) (\(instance))"
+                    } ?? activeModel.displayName
+                    let newInstance = ProviderConfigStore.shared.instance(for: newEntry.providerInstanceId)?.label ?? newEntry.model.provider
+                    let newLabel = "\(newEntry.model.displayName) (\(newInstance))"
+                    let reasonText = fallbackReasons.map(\.reason).joined(separator: "; ")
+                    publishFallbackStatusNotice(String(format: AppLocalized("Switched from %@ to %@: %@"), oldLabel, newLabel, reasonText))
                     // Resync the assistant message index by its stable id before
                     // mutating `messages`. applyFallbackSwitch performs several
                     // awaits above (makeAgentProvider, fragment loads), during

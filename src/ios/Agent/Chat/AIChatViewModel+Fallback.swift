@@ -6,6 +6,26 @@ private let logger = AppLogger(category: "AIChatVM")
 
 extension AIChatViewModel {
 
+    // MARK: - Fallback status notice
+
+    /// Publish a short-lived, in-memory success notice for an automatic group
+    /// fallback. The equality guard prevents an older delayed clear from
+    /// removing a newer switch notice. This is UI-only; routing and transcript
+    /// behaviour remain owned by the agent loop below.
+    func publishFallbackStatusNotice(_ notice: String) {
+        fallbackStatusNotice = notice
+        DispatchQueue.main.asyncAfter(deadline: .now() + 4) { [weak self] in
+            guard let self, self.fallbackStatusNotice == notice else { return }
+            self.fallbackStatusNotice = nil
+        }
+    }
+
+    func clearFallbackStatusNotice(reason: String) {
+        guard fallbackStatusNotice != nil else { return }
+        fallbackStatusNotice = nil
+        logger.info("🔀 fallback status notice cleared: \(reason)")
+    }
+
     // MARK: - Auto-Retry on Network Errors
 
     static let retryDelays = [3, 5, 10, 15, 30]
