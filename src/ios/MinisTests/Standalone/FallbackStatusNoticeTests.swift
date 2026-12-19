@@ -42,7 +42,7 @@ check("group creation does not sort the user's selection", providerPicker.contai
       && !providerPicker.contains("memberEntryIds: ids.sorted()"))
 check("group member addition does not sort the user's selection", groupDetail.contains("ids.filter { !group.memberEntryIds.contains($0) }")
       && !groupDetail.contains("append(contentsOf: ids.sorted())"))
-check("slot group creation does not sort the user's selection", groupSlot.contains("memberEntryIds: ids)")
+check("slot group creation does not sort the user's selection", groupSlot.contains("memberEntryIds: ids)"))
 
 print(failures == 0 ? "✅ ALL PASSED" : "❌ \(failures) FAILED")
 exit(failures == 0 ? 0 : 1)
