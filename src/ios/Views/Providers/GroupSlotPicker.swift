@@ -106,7 +106,7 @@ struct GroupSlotPicker: View {
             onAddMulti: { ids in
                 guard !ids.isEmpty else { return }
                 let name = Self.suggestedName(for: dir, isVision: isVision, store: ProviderConfigStore.shared)
-                let group = ModelGroup(name: name, memberEntryIds: ids.sorted())
+                let group = ModelGroup(name: name, memberEntryIds: ids)
                 ProviderConfigStore.shared.addGroup(group)
                 assign(group.id)
             }
