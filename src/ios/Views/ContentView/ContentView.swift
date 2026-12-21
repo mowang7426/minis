@@ -527,6 +527,8 @@ struct ContentView: View {
     @State var navigationPath = NavigationPath()
     /// Tracks the session ID currently visible on the compact navigation stack.
     @State var currentStackSessionId: String?
+    /// Compact-only chat-side session drawer; split view keeps its native sidebar.
+    @State var stackSessionDrawerOpen = false
     /// [T-ios-stacknav-transition-attributegraph-race] Compact-layout analogue
     /// of `previousSelectedSessionId`: the session that was on the stack before
     /// the most recent `navigationPath` change, so the `onChange` observer can

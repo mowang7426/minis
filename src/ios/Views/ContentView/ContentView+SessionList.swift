@@ -564,3 +564,43 @@ extension ContentView {
         }
     }
 }
+
+
+extension ContentView {
+    /// Compact drawer reuses the same filtered Session data and row renderer;
+    /// row actions stay on the existing menuActions → switchToSession path.
+    var sessionDrawerList: some View {
+        VStack(spacing: 0) {
+            HStack {
+                Text("Sessions").font(.headline)
+                Spacer()
+                Button { withAnimation(.easeOut(duration: 0.24)) { stackSessionDrawerOpen = false } } label: {
+                    Image(systemName: "xmark").font(.subheadline.weight(.semibold))
+                        .frame(width: 36, height: 36)
+                        .contentShape(Rectangle())
+                }
+                .accessibilityLabel("Close sessions")
+            }
+            .padding(.horizontal, 16).padding(.vertical, 10)
+            List {
+                ForEach(filteredSessions, id: \.id) { session in
+                    SessionStackRow(
+                        session: session,
+                        isActive: sessionIsRunning(session.id),
+                        isSuspended: sidebarConcurrencyManager.isSuspended(session.id),
+                        highlightQuery: isSearching ? searchQuery : nil,
+                        matchSnippet: isSearching ? searchMatchSnippets[session.id] : nil,
+                        isRegeneratingTitle: regeneratingTitleSessionId == session.id,
+                        inFolder: false,
+                        isLastInFolder: true,
+                        isUnread: sidebarBadgeStore.hasUnread(for: session.id),
+                        menuActions: menuActions
+                    )
+                }
+            }
+            .listStyle(.plain)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(Color(.systemBackground))
+    }
+}
