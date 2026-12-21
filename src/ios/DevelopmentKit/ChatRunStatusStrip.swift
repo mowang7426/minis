@@ -29,7 +29,7 @@ enum ChatRunOutputPreferences {
                     if geometry.size.width < 360 || largeType {
                         VStack(spacing: 8) {
                             HStack(spacing: 9) { lightning; counter(snapshot); status(snapshot); Spacer(minLength: 0) }
-                            HStack(spacing: 8) { rings(snapshot); changes(snapshot); Spacer(); outputMetric(snapshot) }
+                            HStack(spacing: 8) { rings(snapshot); Spacer(); outputMetric(snapshot) }
                         }
                         .font(.system(size: 12, weight: .medium, design: .monospaced))
                     } else {
@@ -41,8 +41,6 @@ enum ChatRunOutputPreferences {
                             status(snapshot)
                             Spacer(minLength: 3)
                             rings(snapshot)
-                            separator
-                            changes(snapshot)
                             separator
                             outputMetric(snapshot)
                         }
@@ -93,9 +91,14 @@ enum ChatRunOutputPreferences {
         case .failed: color = .red
         case .idle: color = .gray
         }
+        let durationText = durationValue.map { " · " + $0 } ?? ""
+        let accessibility = "运行状态：" + value.stateTitle + (durationValue.map { "，本轮耗时 " + $0 } ?? "")
         return Button { showDetails = true } label: {
-            HStack(spacing: 6) { Circle().fill(color).frame(width: 8, height: 8); Text(value.stateTitle).lineLimit(1) }
-        }.buttonStyle(.plain).accessibilityLabel("运行状态：" + value.stateTitle)
+            HStack(spacing: 6) {
+                Circle().fill(color).frame(width: 8, height: 8)
+                Text(value.stateTitle + durationText).lineLimit(1).minimumScaleFactor(0.7)
+            }
+        }.buttonStyle(.plain).accessibilityLabel(accessibility)
     }
 
     private func rings(_ value: ChatRunStatusSnapshot) -> some View {
@@ -119,17 +122,6 @@ enum ChatRunOutputPreferences {
         .buttonStyle(.plain)
         .accessibilityLabel(label)
         .accessibilityValue(fraction.map { String(format: "%.0f%%", $0 * 100) } ?? "暂无数据")
-    }
-
-    private func changes(_ value: ChatRunStatusSnapshot) -> some View {
-        Button { showDetails = true } label: {
-            HStack(spacing: 5) {
-                Text(value.addedLines.map { "+\($0)" } ?? "+—")
-                Text(value.removedLines.map { "−\($0)" } ?? "−—")
-            }.monospacedDigit().fixedSize()
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel("可验证代码变更；当前没有完整行数数据")
     }
 
     private func speed(_ value: ChatRunStatusSnapshot) -> some View {
@@ -163,7 +155,10 @@ enum ChatRunOutputPreferences {
                 let value = state
                 List {
                     Section("实际运行状态") {
-                        Text(value.stateTitle)
+                        Text("状态：\(value.stateTitle)")
+                        if let duration = value.turnDuration {
+                            Text("本轮总耗时：\(ChatRunStatusSnapshot.formattedDuration(duration))")
+                        }
                         Text("本轮工具：已结束 \(value.completedTools) / 共 \(value.totalTools)")
                         Text("工具结束比例不是整个任务的预计完成百分比。")
                             .font(.caption).foregroundStyle(.secondary)
@@ -183,12 +178,6 @@ enum ChatRunOutputPreferences {
                             get: { !showsTokensInBadge },
                             set: { outputPlacement = $0 ? ChatRunOutputPreferences.Placement.speedInBadge.rawValue : ChatRunOutputPreferences.Placement.tokensInBadge.rawValue }))
                         Text("Token 数与速度至少保留一项。这里只改变显示，不修改模型、会话或统计数据。")
-                            .font(.caption).foregroundStyle(.secondary)
-                    }
-                    Section("代码行数") {
-                        Text("新增：\(value.addedLines.map(String.init) ?? "暂无可验证数据")")
-                        Text("删除：\(value.removedLines.map(String.init) ?? "暂无可验证数据")")
-                        Text("只有拿到完整文件前后差异时才显示数字，不根据工具名称猜测。")
                             .font(.caption).foregroundStyle(.secondary)
                     }
                 }

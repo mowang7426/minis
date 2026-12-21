@@ -410,6 +410,7 @@ extension ContentView {
     /// every other caller is unchanged.
     func switchToSession(_ id: String, animated: Bool = false,
                          file: String = #fileID, line: Int = #line) {
+        stackSessionDrawerOpen = false
         if isWideLayout {
             openSession(id)
             // [FIX-261026-09] Every caller with a new-chat id is a new-chat

@@ -12,8 +12,15 @@ struct ChatRunStatusSnapshot: Equatable {
     let removedLines: Int?
     let tokensPerSecond: Double?
     let outputTokens: Int?
+    let turnDuration: TimeInterval?
 
-    var stateKind: State { state }
+    static func formattedDuration(_ interval: TimeInterval) -> String {
+        let seconds = max(0, Int(interval.rounded(.down)))
+        if seconds < 60 { return "\(seconds)s" }
+        let minutes = seconds / 60
+        if minutes < 60 { return "\(minutes)m\(String(format: "%02d", seconds % 60))s" }
+        return "\(minutes / 60)h\(String(format: "%02d", minutes % 60))m\(String(format: "%02d", seconds % 60))s"
+    }
     var stateTitle: String {
         switch state {
         case .working: "工作中"
@@ -38,6 +45,8 @@ struct ChatRunStatusMetrics {
     private var frozenCounts: (completed: Int, total: Int)?
     private var frozenTokens: Int?
     private var frozenSpeed: Double?
+    private var turnStartedAt: Date?
+    private var frozenTurnDuration: TimeInterval?
 
     mutating func begin(run: UUID, existingTools: [AssistantBlock], outputTokens: Int, streamDuration: TimeInterval) {
         runID = run
@@ -49,6 +58,8 @@ struct ChatRunStatusMetrics {
         frozenCounts = nil
         frozenTokens = nil
         frozenSpeed = nil
+        turnStartedAt = Date()
+        frozenTurnDuration = nil
     }
 
     mutating func observeTools(_ blocks: [AssistantBlock]) {
@@ -65,6 +76,7 @@ struct ChatRunStatusMetrics {
         let duration = max(0, streamDuration - durationBaseline)
         frozenTokens = tokens > 0 ? tokens : nil
         frozenSpeed = tokens > 0 && duration > 0 ? Double(tokens) / duration : nil
+        frozenTurnDuration = turnStartedAt.map { max(0, Date().timeIntervalSince($0)) }
         active = false
     }
 
@@ -110,9 +122,11 @@ struct ChatRunStatusMetrics {
         else if vm.errorMessage != nil || vm.messages.last(where: { $0.role == .assistant })?.error != nil { state = .failed }
         else { state = .idle }
         let context = vm.contextUsage.flatMap { Self.fraction(used: $0.usedTokens, total: $0.windowTokens) }
+        let turnDuration = frozenTurnDuration ?? (active ? turnStartedAt.map { max(0, Date().timeIntervalSince($0)) } : nil)
         return ChatRunStatusSnapshot(state: state, completedTools: counts.completed, totalTools: counts.total,
             contextFraction: context, toolCompletionFraction: Self.fraction(used: counts.completed, total: counts.total),
-            addedLines: nil, removedLines: nil, tokensPerSecond: speed, outputTokens: tokenCount)
+            addedLines: nil, removedLines: nil, tokensPerSecond: speed, outputTokens: tokenCount,
+            turnDuration: turnDuration)
     }
 
     static func completedCount(_ blocks: [AssistantBlock]) -> Int {

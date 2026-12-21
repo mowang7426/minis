@@ -142,7 +142,9 @@ extension ContentView {
                                 .id(id)
                         }
                     } else {
-                        AIChatView(sessionId: Self.isNewSessionId(id) ? nil : id, draftId: Self.isNewSessionId(id) ? id : nil, initialGroupId: Self.extractGroupId(from: id))
+                        CompactSessionDrawer(isOpen: $stackSessionDrawerOpen, panel: sessionDrawerList) {
+                            AIChatView(sessionId: Self.isNewSessionId(id) ? nil : id, draftId: Self.isNewSessionId(id) ? id : nil, initialGroupId: Self.extractGroupId(from: id))
+                        }
                             .id(id)
                             .onAppear {
                                 if currentStackSessionId != id {
@@ -207,5 +209,60 @@ extension ContentView {
     private var detailPlaceholderKind: SplitDetailPlaceholder.Kind {
         if !didInitialLoad { return .loading }
         return sessions.isEmpty ? .nothingToSelect : .notSelected
+    }
+}
+
+
+/// Compact-only underlay: the existing chat remains alive and slides with the
+/// drawer. Body drags deliberately leave the system back-edge and composer area
+/// alone; vertical gestures never change drawer state.
+private struct CompactSessionDrawer<Chat: View, Panel: View>: View {
+    @Binding var isOpen: Bool
+    @Environment(\.layoutDirection) private var layoutDirection
+    @ViewBuilder let chat: () -> Chat
+    let panel: Panel
+    @State private var dragOffset: CGFloat = 0
+
+    private var sign: CGFloat { layoutDirection == .rightToLeft ? -1 : 1 }
+    var body: some View {
+        GeometryReader { proxy in
+            let width = min(proxy.size.width * 0.84, 340)
+            ZStack(alignment: layoutDirection == .rightToLeft ? .trailing : .leading) {
+                panel.frame(width: width).frame(maxHeight: .infinity)
+                    .overlay {
+                        if isOpen { Color.black.opacity(0.08).allowsHitTesting(false) }
+                    }
+                    .offset(x: isOpen ? 0 : -sign * width)
+                    .accessibilityHidden(!isOpen)
+                chat()
+                    .frame(width: proxy.size.width, height: proxy.size.height)
+                    .offset(x: sign * (isOpen ? width : 0) + dragOffset)
+                    .simultaneousGesture(
+                        DragGesture(minimumDistance: 22)
+                            .onChanged { value in
+                                let dx = value.translation.width * sign
+                                guard abs(value.translation.height) < abs(value.translation.width) * 0.58 else { return }
+                                // Preserve the native NavigationStack edge-back and composer gestures.
+                                guard (layoutDirection == .leftToRight ? value.startLocation.x > 28 : value.startLocation.x < proxy.size.width - 28),
+                                      value.startLocation.y < proxy.size.height - 112 else { return }
+                                if isOpen { dragOffset = max(-width, min(0, dx)) }
+                                else { dragOffset = max(0, min(width, dx)) }
+                            }
+                            .onEnded { value in
+                                let dx = value.translation.width * sign
+                                guard abs(value.translation.height) < abs(value.translation.width) * 0.58,
+                                      (layoutDirection == .leftToRight ? value.startLocation.x > 28 : value.startLocation.x < proxy.size.width - 28),
+                                      value.startLocation.y < proxy.size.height - 112 else { dragOffset = 0; return }
+                                withAnimation(.spring(response: 0.30, dampingFraction: 0.88)) {
+                                    isOpen = isOpen ? dx < -width * 0.28 : dx > width * 0.22
+                                    dragOffset = 0
+                                }
+                            }
+                    )
+            }
+            .clipped()
+            .onChange(of: isOpen) { _ in dragOffset = 0 }
+            .onDisappear { isOpen = false; dragOffset = 0 }
+        }
     }
 }
