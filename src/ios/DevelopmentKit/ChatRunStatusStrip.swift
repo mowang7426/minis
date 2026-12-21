@@ -91,6 +91,7 @@ enum ChatRunOutputPreferences {
         case .failed: color = .red
         case .idle: color = .gray
         }
+        let durationValue = value.turnDuration.map(ChatRunStatusSnapshot.formattedDuration)
         let durationText = durationValue.map { " · " + $0 } ?? ""
         let accessibility = "运行状态：" + value.stateTitle + (durationValue.map { "，本轮耗时 " + $0 } ?? "")
         return Button { showDetails = true } label: {
