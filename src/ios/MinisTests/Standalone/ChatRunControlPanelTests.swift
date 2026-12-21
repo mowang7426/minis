@@ -12,6 +12,7 @@ func read(_ path: String) -> String {
     (try? String(contentsOf: ios.appendingPathComponent(path), encoding: .utf8)) ?? ""
 }
 let panel = read("DevelopmentKit/ChatRunControlPanel.swift")
+let metrics = read("DevelopmentKit/ChatRunStatusMetrics.swift")
 check("execution modes bound to session control", panel.contains("execution.mode(for: sessionID)") && panel.contains("execution.setMode($0, for: sessionID)") && panel.contains("ChatExecutionMode.allCases"))
 check("approval releases the pending batch", panel.contains("execution.pendingBatches[sessionID]") && panel.contains("execution.approveBatch(for: sessionID)"))
 check("overview uses live run snapshot", panel.contains("ChatRunStatusMetrics.snapshot(vm: vm)") && panel.contains("snapshot.contextFraction") && panel.contains("snapshot.tokensPerSecond"))
