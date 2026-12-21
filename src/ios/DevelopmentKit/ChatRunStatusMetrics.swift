@@ -21,6 +21,7 @@ struct ChatRunStatusSnapshot: Equatable {
         if minutes < 60 { return "\(minutes)m\(String(format: "%02d", seconds % 60))s" }
         return "\(minutes / 60)h\(String(format: "%02d", minutes % 60))m\(String(format: "%02d", seconds % 60))s"
     }
+    var stateKind: State { state }
     var stateTitle: String {
         switch state {
         case .working: "工作中"

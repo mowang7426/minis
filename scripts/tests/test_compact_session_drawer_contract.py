@@ -15,7 +15,8 @@ class CompactSessionDrawerContract(unittest.TestCase):
         cls.view = (IOS / "ContentView.swift").read_text()
 
     def test_only_stack_chat_hosts_drawer(self):
-        self.assertIn("CompactSessionDrawer(isOpen: $stackSessionDrawerOpen, panel: sessionDrawerList)", self.layout)
+        self.assertIn("CompactSessionDrawer(isOpen: $stackSessionDrawerOpen, chat:", self.layout)
+        self.assertIn("panel: sessionDrawerList)", self.layout)
         self.assertIn("NavigationSplitView", self.layout)
         self.assertNotIn("CompactSessionDrawer", self.layout.split("var splitLayout: some View", 1)[1].split("// MARK: - Stack Layout", 1)[0])
 

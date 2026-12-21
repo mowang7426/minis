@@ -142,9 +142,9 @@ extension ContentView {
                                 .id(id)
                         }
                     } else {
-                        CompactSessionDrawer(isOpen: $stackSessionDrawerOpen, panel: sessionDrawerList) {
+                        CompactSessionDrawer(isOpen: $stackSessionDrawerOpen, chat: {
                             AIChatView(sessionId: Self.isNewSessionId(id) ? nil : id, draftId: Self.isNewSessionId(id) ? id : nil, initialGroupId: Self.extractGroupId(from: id))
-                        }
+                        }, panel: sessionDrawerList)
                             .id(id)
                             .onAppear {
                                 if currentStackSessionId != id {
