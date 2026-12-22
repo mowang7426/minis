@@ -701,9 +701,7 @@ struct ContentView: View {
         .onReceive(NotificationCenter.default.publisher(for: .newChatRequested)) { _ in
             handleNewChatRequest()
         }
-        .onReceive(NotificationCenter.default.publisher(for: .settingsRequested)) { _ in
-            activeToolSheet = .settings
-        }
+        .modifier(SettingsRequestModifier(activeToolSheet: $activeToolSheet))
         // Cold-launch belt-and-braces: a Home Screen Quick Action that
         // fires before `.onReceive(.newChatRequested)` is attached
         // (WindowGroup still mounting) would otherwise be lost. The
@@ -1117,7 +1115,10 @@ struct ContentView: View {
                 return true
             }()
             let quickActionPending = quickActionRouter.newChatTrigger != consumedQuickActionTrigger || workflowActive
-            shareLog.info("[Share] .task: hasPendingShare=\(shareCoordinator.hasPendingShare) launchScreen=\(launchScreen) sessions=\(sessions.count) bufferVersion=\(shareCoordinator.bufferVersion) shareAlreadyHandled=\(shareAlreadyHandled) quickActionPending=\(quickActionPending) workflowActive=\(workflowActive)")
+            let shareTaskState = "[Share] .task: hasPendingShare=\(shareCoordinator.hasPendingShare) launchScreen=\(launchScreen) sessions=\(sessions.count)"
+            let shareTaskBuffer = "bufferVersion=\(shareCoordinator.bufferVersion) shareAlreadyHandled=\(shareAlreadyHandled)"
+            let shareTaskNavigation = "quickActionPending=\(quickActionPending) workflowActive=\(workflowActive)"
+            shareLog.info("\(shareTaskState) \(shareTaskBuffer) \(shareTaskNavigation)")
 
             // [T-notification-tap-vs-launch-session] A notification tap's
             // explicit target session outranks every launch-screen default.
