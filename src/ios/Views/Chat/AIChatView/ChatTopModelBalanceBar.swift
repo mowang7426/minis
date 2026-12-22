@@ -5,7 +5,7 @@ import SwiftUI
 @MainActor struct ChatTopModelBalanceBar: View {
     @ObservedObject var vm: AIChatViewModel
     @ObservedObject var store: ProviderConfigStore
-    let onPickModel: () -> Void
+    @State private var showInlinePicker = false
     @State private var showQuota = false
     @State private var showToday = false
 
@@ -17,7 +17,7 @@ import SwiftUI
 
     var body: some View {
         HStack(spacing: 8) {
-            Button(action: onPickModel) {
+            Button(action: { showInlinePicker = true }) {
                 HStack(spacing: 8) {
                     // A model binding is not proof of authentication.
                     Image(systemName: "cpu")
@@ -50,6 +50,20 @@ import SwiftUI
             .buttonStyle(.plain)
             .accessibilityLabel("模型：\(display.displayName(for: vm.sessionId))")
             .accessibilityHint("打开模型选择器")
+            .popover(isPresented: $showInlinePicker, arrowEdge: .bottom) {
+                NavigationStack {
+                    SessionModelPicker(
+                        sessionId: vm.sessionId,
+                        existingSessionId: { await vm.existingOrPendingSessionId() },
+                        onDraftChoice: { vm.chooseModelForDraft($0) },
+                        draftGroupId: vm.initialGroupId,
+                        draftEntryId: vm.draftEntryId,
+                        isInChatPopover: true
+                    )
+                }
+                .frame(width: 360, height: 560)
+                .modifier(ModelPickerCompactPopoverAdaptation())
+            }
 
             VStack(spacing: 4) {
                 actionPill("余额", symbol: "creditcard") { showQuota = true }
@@ -89,6 +103,18 @@ import SwiftUI
             }
             .padding()
                 .toolbar { ToolbarItem(placement: .confirmationAction) { Button("完成") { showQuota = false } } }
+        }
+    }
+}
+
+/// Keep the model selector anchored to its button on compact iPhone layouts
+/// when supported, rather than adapting the in-chat choice into a full sheet.
+private struct ModelPickerCompactPopoverAdaptation: ViewModifier {
+    func body(content: Content) -> some View {
+        if #available(iOS 16.4, *) {
+            content.presentationCompactAdaptation(.popover)
+        } else {
+            content
         }
     }
 }

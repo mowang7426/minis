@@ -79,7 +79,7 @@ extension AIChatView {
     var topBanners: some View {
         VStack(spacing: 0) {
             VStack(spacing: 0) {
-                ChatTopModelBalanceBar(vm: vm, store: configStore, onPickModel: { showModelPicker = true })
+                ChatTopModelBalanceBar(vm: vm, store: configStore)
                 ChatContextProgressBar(vm: vm)
             }
             .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height in

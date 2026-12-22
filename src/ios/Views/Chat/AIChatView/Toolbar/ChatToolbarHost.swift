@@ -244,6 +244,27 @@ struct ChatToolbarHost<Title: View, Trailing: View>: View, Equatable {
     }
 }
 
+/// Stable, independent navigation item for opening Settings from a chat. Kept
+/// outside the streaming toolbar host so it does not rebuild the principal
+/// title or refresh an open trailing menu on every streamed token.
+struct ChatSettingsToolbarItem: View, Equatable {
+    var body: some View {
+        Color.clear
+            .frame(width: 0, height: 0)
+            .toolbar {
+                ToolbarItem(placement: .topBarLeading) {
+                    Button {
+                        NotificationCenter.default.post(name: .settingsRequested, object: nil)
+                    } label: {
+                        Image(systemName: "gearshape")
+                    }
+                    .accessibilityLabel(Text("Settings"))
+                    .accessibilityIdentifier("chatSettingsButton")
+                }
+            }
+    }
+}
+
 /// [FIX-261030-15] The fallback "..." while the bar-item installer's own item
 /// is in place: kept in the toolbar (so taking it out and putting it back does
 /// not depend on the installer), but zero size, disabled, hidden from

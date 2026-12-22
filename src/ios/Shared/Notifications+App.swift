@@ -2,6 +2,8 @@ import Foundation
 
 extension Notification.Name {
     static let newChatRequested = Notification.Name("newChatRequested")
+    /// Posted by a chat toolbar when the user opens app settings in place.
+    static let settingsRequested = Notification.Name("settingsRequested")
     /// Posted when a new session is persisted to the database. `object` is the session ID (`String`).
     static let sessionDidCreate = Notification.Name("sessionDidCreate")
     /// Posted when a session's title or messages are updated.

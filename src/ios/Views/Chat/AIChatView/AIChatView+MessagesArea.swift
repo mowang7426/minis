@@ -192,6 +192,31 @@ extension AIChatView {
             .animation(.easeInOut(duration: 0.2), value: hasFloatingPreview)
             .capsuleProtectedFrame("downloadButton")
         }
+        // Quick new-chat action, stacked above the download and scroll
+        // controls so it stays reachable without covering the composer.
+        .overlay(alignment: .bottom) {
+            if !chatUsesVerticalBar && !isChatSearchActive {
+                Button {
+                    NotificationCenter.default.post(name: .newChatRequested, object: nil)
+                } label: {
+                    Image(systemName: "square.and.pencil")
+                        .font(.system(size: 17, weight: .semibold))
+                        .foregroundStyle(FloatingCircleButtonSurface.glyphStyle)
+                        .frame(width: 44, height: 44)
+                        .modifier(FloatingCircleButtonSurface())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(Text("New Chat"))
+                .accessibilityIdentifier("chatNewSessionButton")
+                .floatingBubbleObstacle("newChatButton")
+                .padding(.trailing, 4)
+                .frame(maxWidth: maxContentWidth ?? .infinity, alignment: .trailing)
+                .padding(.horizontal, 12)
+                .padding(.bottom, max(0, inputBarHeight - verticalBarComposerOffset)
+                         + (hasFloatingPreview ? 80 : 12) + 150 + scrollJumpButtonsHeight)
+                .capsuleProtectedFrame("newChatButton")
+            }
+        }
     }
 
     /// Shared label style for the floating scroll buttons (up / down).

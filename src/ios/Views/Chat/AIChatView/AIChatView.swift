@@ -1031,6 +1031,8 @@ struct AIChatView: View {
                 }
         }
         .navigationBarTitleDisplayMode(.inline)
+        .navigationBarBackButtonHidden(true)
+        .background(ChatSettingsToolbarItem().equatable())
         // [FIX-261107-16] Say the bar is visible instead of leaving it to
         // SwiftUI's automatic choice. In the iPad / wide layout this page is
         // the ROOT of the detail column, and a root whose toolbar resolves to

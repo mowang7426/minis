@@ -96,6 +96,9 @@ struct ModelPickerConfig {
     var existingIds: (@MainActor () -> Set<String>)?
     var headerNote: String?
     var showGroups: Bool = true
+    /// Hide navigation to the full group-management screen in lightweight pickers
+    /// (for example, the in-chat selector); group rows remain directly selectable.
+    var showGroupManagement: Bool = true
     var showCreateGroup: Bool = false
     var createGroupDirection: VoiceDirection?
     var dismissOnSelect: Bool = true
@@ -624,15 +627,17 @@ struct UnifiedModelPicker: View {
                     HStack {
                         Text("Model Groups")
                         Spacer()
-                        Button {
-                            showGroupsManager = true
-                        } label: {
-                            Text("Edit")
-                                .font(.caption)
-                                .textCase(nil)
+                        if config.showGroupManagement {
+                            Button {
+                                showGroupsManager = true
+                            } label: {
+                                Text("Edit")
+                                    .font(.caption)
+                                    .textCase(nil)
+                            }
+                            .buttonStyle(.plain)
+                            .foregroundStyle(.tint)
                         }
-                        .buttonStyle(.plain)
-                        .foregroundStyle(.tint)
                     }
                 } footer: {
                     if searchText.isEmpty {

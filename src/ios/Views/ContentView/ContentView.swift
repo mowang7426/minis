@@ -701,6 +701,9 @@ struct ContentView: View {
         .onReceive(NotificationCenter.default.publisher(for: .newChatRequested)) { _ in
             handleNewChatRequest()
         }
+        .onReceive(NotificationCenter.default.publisher(for: .settingsRequested)) { _ in
+            activeToolSheet = .settings
+        }
         // Cold-launch belt-and-braces: a Home Screen Quick Action that
         // fires before `.onReceive(.newChatRequested)` is attached
         // (WindowGroup still mounting) would otherwise be lost. The

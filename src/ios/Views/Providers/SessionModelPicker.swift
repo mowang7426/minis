@@ -13,6 +13,9 @@ struct SessionModelPicker: View {
     /// A pick on a chat that has no session: kept on the draft (applied when
     /// the send creates the session) instead of creating an empty session.
     var onDraftChoice: ((SessionModelSource) -> Void)?
+    /// Lightweight in-chat presentation keeps model/group selection local and
+    /// omits the full-screen group-management detour.
+    var isInChatPopover: Bool = false
     @ObservedObject private var store = ProviderConfigStore.shared
     @Environment(\.dismiss) private var dismiss
     @State private var pendingNonTextOutput: PendingSelection?
@@ -33,12 +36,14 @@ struct SessionModelPicker: View {
     init(sessionId: String?,
          existingSessionId: (() async -> String?)? = nil,
          onDraftChoice: ((SessionModelSource) -> Void)? = nil,
-         draftGroupId: String? = nil, draftEntryId: String? = nil) {
+         draftGroupId: String? = nil, draftEntryId: String? = nil,
+         isInChatPopover: Bool = false) {
         self.sessionId = sessionId
         self.draftGroupId = draftGroupId
         self.draftEntryId = draftEntryId
         self.existingSessionId = existingSessionId
         self.onDraftChoice = onDraftChoice
+        self.isInChatPopover = isInChatPopover
     }
 
     /// The draft's own pick, for the checkmarks (no session yet).
@@ -74,6 +79,7 @@ struct SessionModelPicker: View {
             title: "Choose Model",
             mode: .single,
             groupScope: .all,
+            showGroupManagement: !isInChatPopover,
             dismissOnSelect: false,
             currentEntryId: { [self] in currentEntryId },
             currentGroupId: { [self] in currentGroupId },

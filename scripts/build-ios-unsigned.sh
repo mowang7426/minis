@@ -36,6 +36,9 @@ PY
   if [[ -f scripts/tests/test_chat_wallpaper_contract.py ]]; then
     python3 scripts/tests/test_chat_wallpaper_contract.py
   fi
+  if [[ -f scripts/tests/test_chat_navigation_actions_contract.py ]]; then
+    python3 scripts/tests/test_chat_navigation_actions_contract.py
+  fi
 }
 
 if [[ "$PHASE" == static ]]; then static_checks; exit 0; fi
