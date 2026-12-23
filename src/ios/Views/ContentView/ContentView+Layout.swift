@@ -233,6 +233,7 @@ private struct CompactSessionDrawer<Chat: View, Panel: View>: View {
                         if isOpen { Color.black.opacity(0.08).allowsHitTesting(false) }
                     }
                     .offset(x: isOpen ? 0 : -sign * width)
+                    .allowsHitTesting(isOpen)
                     .accessibilityHidden(!isOpen)
                 chat()
                     .frame(width: proxy.size.width, height: proxy.size.height)
@@ -260,7 +261,8 @@ private struct CompactSessionDrawer<Chat: View, Panel: View>: View {
                             }
                     )
             }
-            .clipped()
+            // Let the chat wallpaper extend behind the status and navigation bars.
+            // The compact window already bounds horizontal drawing during the slide.
             .onChange(of: isOpen) { _ in dragOffset = 0 }
             .onDisappear { isOpen = false; dragOffset = 0 }
         }

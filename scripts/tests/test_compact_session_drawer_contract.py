@@ -36,6 +36,15 @@ class CompactSessionDrawerContract(unittest.TestCase):
         self.assertIn("proxy.size.height - 112", drawer)
         self.assertIn("simultaneousGesture", drawer)
 
+    def test_drawer_footer_opens_new_chat_and_closes_drawer(self):
+        drawer = self.rows.split("var sessionDrawerList: some View", 1)[1]
+        self.assertRegex(drawer, r"stackSessionDrawerOpen = false\s+handleNewChatRequest\(\)")
+        self.assertIn('accessibilityIdentifier("drawerNewChatButton")', drawer)
+
+    def test_drawer_does_not_clip_chat_wallpaper_under_navigation_bar(self):
+        drawer = self.layout.split("private struct CompactSessionDrawer", 1)[1]
+        self.assertNotIn(".clipped()", drawer)
+
     def test_split_edge_swipe_implementation_is_untouched(self):
         self.assertIn("SidebarEdgeSwipe(stored: $storedColumnVisibility)", self.layout)
 

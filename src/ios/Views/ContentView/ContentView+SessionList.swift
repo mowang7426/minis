@@ -599,6 +599,25 @@ extension ContentView {
                 }
             }
             .listStyle(.plain)
+            Divider()
+            HStack {
+                Spacer()
+                Button {
+                    stackSessionDrawerOpen = false
+                    handleNewChatRequest()
+                } label: {
+                    Image(systemName: "square.and.pencil")
+                        .font(.system(size: 18, weight: .semibold))
+                        .foregroundStyle(Color.accentColor)
+                        .frame(width: 48, height: 48)
+                        .modifier(FloatingCircleButtonSurface())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(Text("New Chat"))
+                .accessibilityIdentifier("drawerNewChatButton")
+            }
+            .padding(.horizontal, 16)
+            .padding(.vertical, 8)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(Color(.systemBackground))
