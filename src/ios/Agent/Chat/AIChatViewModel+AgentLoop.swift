@@ -889,6 +889,16 @@ extension AIChatViewModel {
                 inLoopVerdict = .needsCompact
             }
             lastTrimPlanEscalates = false
+            // Speculatively summarize while there is still headroom. This task
+            // owns an immutable history/marker snapshot and has no message or marker
+            // side effects; compactBefore remains the only apply boundary.
+            if autoCompactSetting, let policy = currentContextPolicy()?.policy,
+               policy.compactThreshold > 0,
+               inLoopCompactAvailable,
+               inLoopVerdict == .ok,
+               measureOutboundContextTokens() >= Int(Double(policy.compactThreshold) * 0.80) {
+                startContextSummaryPrewarm()
+            }
             if !inLoopCompactAvailable, trimmedOverHard() {
                 // Over the hard line by the calibrated size AND the raw
                 // estimate: no ratio can be blamed, nothing is left to try.
@@ -899,7 +909,7 @@ extension AIChatViewModel {
             case .ok:
                 break
             case .needsCompact:
-                let compactAnchorId = messages.last(where: {
+                let compactAnchorId = preparedBoundary() ?? messages.last(where: {
                     $0.role != .compactDivider && $0.role != .systemInfo && !$0.isCompactedHistory
                 })?.id
                 // [T-ctx-measure-outbound] A compaction that did not shrink the

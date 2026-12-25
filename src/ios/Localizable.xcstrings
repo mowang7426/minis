@@ -27216,6 +27216,75 @@
         }
       }
     },
+    "Preparing a context summary…" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Preparing a context summary…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在压缩会话上下文…"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在壓縮對話上下文…"
+          }
+        }
+      }
+    },
+    "Elapsed: %lld s" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elapsed: %lld s"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已用 %lld 秒"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已用 %lld 秒"
+          }
+        }
+      }
+    },
+    "Elapsed: %lld s · About %lld s left" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elapsed: %lld s · About %lld s left"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已用 %lld 秒 · 预计还需 %lld 秒"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已用 %lld 秒 · 預計還需 %lld 秒"
+          }
+        }
+      }
+    },
     "Auto-Compact" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -27234,13 +27303,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "自动压缩"
+            "value" : "无感压缩"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "自動壓縮"
+            "value" : "無感壓縮"
           }
         }
       }
@@ -195474,13 +195543,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "对话接近模型的上下文上限时，直接把较早的消息压缩成摘要并发送，不再询问。默认关闭：Minis 会先询问。「压缩并开启自动压缩」按钮会打开此项。"
+            "value" : "接近阈值时在后台压缩，会话照常继续。顶部横幅显示用时和预计剩余时间。若先达到上限，发送可能需要等待。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "對話接近模型的上下文上限時，直接把較早的訊息壓縮成摘要並傳送，不再詢問。預設關閉：Minis 會先詢問。「壓縮並開啟自動壓縮」按鈕會打開此項。"
+            "value" : "接近上限時在背景壓縮，頂端顯示用時及預估剩餘時間。達上限後可能需等待。"
           }
         }
       }

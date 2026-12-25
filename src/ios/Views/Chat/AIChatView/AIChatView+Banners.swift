@@ -21,6 +21,48 @@ import UIKit
 import UniformTypeIdentifiers
 import WebKit
 
+/// The timer lives in this small view so ticks do not re-render the whole chat.
+private struct SeamlessCompactionBanner: View {
+    let startedAt: Date
+    let estimatedDuration: TimeInterval?
+
+    var body: some View {
+        HStack(spacing: 8) {
+            ProgressView()
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 2) {
+                Text("Preparing a context summary…")
+                    .font(.caption.weight(.medium))
+                TimelineView(.periodic(from: startedAt, by: 1)) { timeline in
+                    timing(at: timeline.date)
+                        .font(.caption2)
+                        .foregroundStyle(.secondary)
+                        .monospacedDigit()
+                }
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 7)
+        .background(.ultraThinMaterial)
+        .clipShape(RoundedRectangle(cornerRadius: 16))
+        .padding(.horizontal, 10)
+        .padding(.top, 5)
+        .accessibilityElement(children: .combine)
+        .allowsHitTesting(false)
+    }
+
+    private func timing(at date: Date) -> Text {
+        let elapsed = max(0, date.timeIntervalSince(startedAt))
+        let seconds = Int(elapsed)
+        if let estimatedDuration, estimatedDuration.isFinite, estimatedDuration > elapsed {
+            let remaining = Int(ceil(estimatedDuration - elapsed))
+            return Text("Elapsed: \(seconds) s · About \(remaining) s left")
+        }
+        return Text("Elapsed: \(seconds) s")
+    }
+}
+
 extension AIChatView {
     // MARK: - Kernel Boot Overlay
 
@@ -85,18 +127,8 @@ extension AIChatView {
             .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height in
                 if abs(height - topModelBarHeight) > 0.5 { topModelBarHeight = height }
             }
-            if vm.isCompacting {
-                HStack(spacing: 8) {
-                    ProgressView()
-                    Text("正在压缩会话上下文…").font(.system(size: 12))
-                    Spacer()
-                }
-                .padding(.horizontal, 12).padding(.vertical, 7)
-                .background(.ultraThinMaterial)
-                .clipShape(RoundedRectangle(cornerRadius: 16))
-                .padding(.horizontal, 10).padding(.top, 5)
-                .padding(.horizontal, 10).padding(.top, 5)
-                .accessibilityElement(children: .combine)
+            if let startedAt = vm.seamlessCompactionStartedAt {
+                SeamlessCompactionBanner(startedAt: startedAt, estimatedDuration: vm.seamlessCompactionEstimatedDuration)
             }
             if let notice = vm.fallbackStatusNotice {
                 HStack(spacing: 8) {

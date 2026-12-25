@@ -1,4 +1,5 @@
 import Foundation
+import CryptoKit
 
 private let logger = AppLogger(category: "AIChatVM")
 
@@ -557,7 +558,7 @@ extension AIChatViewModel {
 
         let target = lastActive
         startCompactTask(origin: .beforeSend) { [self] in
-            await compactBefore(target.id)
+            await compactBefore(preparedBoundary() ?? target.id)
             // Drain the queued prompt(s) through the SAME path normal
             // streaming uses (drainQueuedPrompts clears `isQueued` on every
             // matching placeholder and runs the agent loop) — see
@@ -1051,6 +1052,82 @@ extension AIChatViewModel {
     }
 
     @MainActor
+    func discardContextPrewarm() {
+        prewarmID = nil
+        contextPrewarmTask?.cancel()
+        contextPrewarmTask = nil
+        preparedContext = nil
+        if !isCompacting { seamlessCompactionStartedAt = nil }
+    }
+
+    private func prewarmInput(_ history: [AgentMessage], previous: String?) -> String {
+        let body = buildConversationTextForSummary(history)
+        guard let previous else { return body }
+        return "Previous context summary:\n\(previous)\n\nNew conversation to merge:\n\(body)"
+    }
+
+    private func inputDigest(_ input: String) -> String {
+        SHA256.hash(data: Data(input.utf8)).map { String(format: "%02x", $0) }.joined()
+    }
+
+    func startContextSummaryPrewarm() {
+        guard autoCompactSetting, contextPrewarmTask == nil, preparedContext == nil,
+              !isCompacting, !isHelper, Date() >= prewarmRetryAfter,
+              let sid = sessionId, let entry = resolveCurrentEntry() else { return }
+        let marker = cachedLatestMarker
+        var start = 0
+        if let marker {
+            guard marker.version >= 2, let id = marker.lastCompactedMessageId,
+                  let i = agentHistory.firstIndex(where: { $0.dbMessageId == id }) else { return }
+            start = i + 1
+        }
+        // End on a stable, persisted user row; never split a tool call/result pair.
+        let active = messages.filter { !$0.isCompactedHistory && !$0.isQueued && $0.role != .systemInfo && $0.role != .compactDivider }
+        guard let row = active.dropFirst().last(where: { $0.role == .user && $0.historyAnchorId != nil }),
+              let anchor = row.historyAnchorId,
+              let end = agentHistory.lastIndex(where: { $0.anchorId == anchor }), end > start,
+              let db = agentHistory[end].dbMessageId else { return }
+        let ui = row.id
+        let snapshot = Array(agentHistory[start...end])
+        let input = prewarmInput(snapshot, previous: marker?.summary)
+        let token = UUID(), began = Date()
+        let key = "chat.prewarm.duration." + entry.id
+        let previous = UserDefaults.standard.double(forKey: key)
+        seamlessCompactionEstimatedDuration = (1...600).contains(previous) ? previous : nil
+        prewarmID = token
+        seamlessCompactionStartedAt = began
+        contextPrewarmTask = Task { @MainActor [weak self] in
+            guard let self, self.prewarmID == token else { return }
+            defer {
+                if self.prewarmID == token {
+                    self.prewarmID = nil
+                    self.contextPrewarmTask = nil
+                    self.seamlessCompactionStartedAt = nil
+                    self.prewarmRetryAfter = Date().addingTimeInterval(60)
+                }
+            }
+            guard self.autoCompactSetting, !Task.isCancelled,
+                  let text = try? await self.generateCompactSummaryOnce(conversationText: input, entry: entry),
+                  !Task.isCancelled, self.prewarmID == token, self.autoCompactSetting,
+                  self.sessionId == sid, self.cachedLatestMarker?.id == marker?.id,
+                  self.resolveCurrentEntry()?.id == entry.id, !text.isEmpty else { return }
+            let duration = Date().timeIntervalSince(began)
+            if (1...600).contains(duration) { UserDefaults.standard.set(duration, forKey: key) }
+            self.preparedContext = (sid, marker?.id, entry.id, ui, db, self.inputDigest(input), text)
+        }
+    }
+
+    // Select a prepared prefix only for automatic compaction. Recheck the
+    // actual range after the store await, immediately before consuming it.
+    func preparedBoundary() -> UUID? {
+        guard autoCompactSetting, let result = preparedContext, result.session == sessionId,
+              result.marker == cachedLatestMarker?.id, result.model == resolveCurrentEntry()?.id,
+              let row = messages.first(where: { $0.id == result.ui && !$0.isCompactedHistory }),
+              let anchor = row.historyAnchorId,
+              agentHistory.last(where: { $0.anchorId == anchor })?.dbMessageId == result.db else { return nil }
+        return row.id
+    }
+
     /// - allowDuringProcessing: normally compaction is a user-initiated action
     ///   that must not run mid-turn (the `!isProcessing` guard). The agent loop's
     ///   in-loop auto-compact [T-chat-auto-compact-inloop] passes true: it runs
@@ -1200,7 +1277,14 @@ extension AIChatViewModel {
 
         logger.info("[Compact] range: startIdx=\(startIdx) endExclusive=\(endExclusive) historyCount=\(endExclusive - startIdx)")
 
+        let prepared = preparedContext
+        discardContextPrewarm()
+        seamlessCompactionEstimatedDuration = nil
         isCompacting = true
+        // Publish an elapsed-time anchor for UI progress. This is owned by the
+        // same structured compaction task and cleared in its defer on success,
+        // cancellation, and every early return after startup.
+        seamlessCompactionStartedAt = Date()
         // [T-ios-inloop-compact-freeze] When invoked mid-agent-loop
         // (allowDuringProcessing=true) isProcessing is ALREADY true and must
         // stay true after compaction — the loop keeps running. The old
@@ -1234,6 +1318,7 @@ extension AIChatViewModel {
 
         defer {
             isCompacting = false
+            seamlessCompactionStartedAt = nil
             isProcessing = wasProcessingOnEntry
             compactTask = nil
         }
@@ -1292,11 +1377,15 @@ extension AIChatViewModel {
         let summary: String
         do {
             try Task.checkCancellation()
-            summary = try await generateCompactSummaryWithSplitting(
-                messages: toCompact,
-                statusMsg: statusMsg,
-                previousSummary: previousSummaryText
-            )
+            if autoCompactSetting, let result = prepared, result.session == sessionId,
+               result.ui == chatMessageId, result.marker == cachedLatestMarker?.id,
+               result.model == resolveCurrentEntry()?.id, result.db == toCompact.last?.dbMessageId,
+               result.input == inputDigest(prewarmInput(toCompact, previous: previousSummaryText)) {
+                summary = result.text
+            } else {
+                summary = try await generateCompactSummaryWithSplitting(
+                    messages: toCompact, statusMsg: statusMsg, previousSummary: previousSummaryText)
+            }
             try Task.checkCancellation()
         } catch is CancellationError {
             logger.info("[Compact] Cancelled by user")

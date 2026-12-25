@@ -280,6 +280,7 @@ extension AIChatViewModel {
         userDidCancel = true
         ChatExecutionControl.shared.cancelPending(for: executionControlSessionID)
         currentTask?.cancel()
+        discardContextPrewarm()
         currentTask = nil
         dropPresetsOfStoppedTurn()  // [T-preset-cleared-on-stop]
         autoRetryAttempt = 0

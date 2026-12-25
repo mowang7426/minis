@@ -1331,6 +1331,9 @@ final class AIChatViewModel: ObservableObject, SpeechControlling {
     @Published var slashMenuSelectedIndex = -1
     /// Whether a compaction is in progress.
     @Published var isCompacting = false
+    /// Start time of an automatic, non-blocking compaction operation. The UI
+    /// derives elapsed time from this timestamp; nil means no such operation.
+    @Published var seamlessCompactionStartedAt: Date?
     /// Optional Token/turn policy is independent of native context protection.
     @Published var toolAutomationMode = ToolCountAutomationMode.stored(sessionID: nil)
     @Published var contextCompactionProgress = ContextCompactionProgress()
@@ -1550,6 +1553,7 @@ final class AIChatViewModel: ObservableObject, SpeechControlling {
     var sessionId: String? {
         didSet {
             if sessionId != oldValue {
+                discardContextPrewarm()
                 if oldValue == nil, let sessionId {
                     ChatExecutionControl.shared.promoteDraftSession(
                         draftID: "execution-draft-\(vmInstanceId)", to: sessionId
@@ -1716,6 +1720,12 @@ final class AIChatViewModel: ObservableObject, SpeechControlling {
     // task so cancel() can stop it. [T-compact-queued-drain]
     var currentTask: Task<Void, Never>?
     var compactTask: Task<Void, Never>?
+    /// Snapshot-bound speculative summary; consumed only by an exact range match.
+    var contextPrewarmTask: Task<Void, Never>?
+    var prewarmID: UUID?
+    var preparedContext: (session: String, marker: String?, model: String, ui: UUID, db: String, input: String, text: String)?
+    var prewarmRetryAfter = Date.distantPast
+    @Published var seamlessCompactionEstimatedDuration: TimeInterval?
 
     /// [T-ios-compact-task-binding] Which entry point started the compaction
     /// `compactTask` is currently holding.
